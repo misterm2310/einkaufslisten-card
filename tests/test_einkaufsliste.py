@@ -4856,6 +4856,29 @@ async def test_nicht_bei_pro_artikel(hass, setup, hass_ws_client) -> None:
         await hass.services.async_call(DOMAIN, "add_item", {"name": "Wasser", "not_in": ["Gibtsnicht"]}, blocking=True)
 
 
+async def test_nicht_bei_beim_anlegen(hass, setup, hass_ws_client) -> None:
+    """🚫 „Nicht bei …“ gleich beim Eintragen (WebSocket item/add, Nachfrage in Issue #45)."""
+    client = await hass_ws_client(hass)
+    m = mgr(hass)
+    aldi, netto = m.find_store("Aldi"), m.find_store("Netto")
+    await client.send_json({"id": 1, "type": "einkaufsliste/item/add", "name": "Cola", "store_id": None, "not_in": [aldi]})
+    res = await client.receive_json()
+    assert res["success"], res
+    cola = m.get_item(res["result"]["id"])
+    assert cola["store_id"] is None and cola["not_in"] == [aldi]
+    assert not m.shows_in_store(cola, m.store_by_id(aldi)) and m.shows_in_store(cola, m.store_by_id(netto))
+    # gelöscht und neu eingetragen ohne Haken-Angabe: gemerkte Haken kommen wieder
+    m.remove_item(cola["id"])
+    await client.send_json({"id": 2, "type": "einkaufsliste/item/add", "name": "Cola", "store_id": None})
+    res = await client.receive_json()
+    assert m.get_item(res["result"]["id"])["not_in"] == [aldi]
+    # selbst alle Haken weggenommen (leere Liste): dann wirklich überall
+    m.remove_item(res["result"]["id"])
+    await client.send_json({"id": 3, "type": "einkaufsliste/item/add", "name": "Cola", "store_id": None, "not_in": []})
+    res = await client.receive_json()
+    assert "not_in" not in m.get_item(res["result"]["id"])
+
+
 async def test_nicht_bei_bleibt_gemerkt(hass, setup) -> None:
     """🚫 „Nicht bei …“ hängt am Produkt (auch nach Aufräumen/Löschen); im Geschäft abgehakt bleibt er „Egal wo“."""
     m = mgr(hass)
@@ -5688,11 +5711,18 @@ async def test_timer_notify(hass, setup) -> None:
     m._timer_due(t["id"])
     await hass.async_block_till_done()
     assert len(calls_a) == 2 and len(calls_b) == 1
-    # Starter ohne angekreuztes Handy: alle bekommen es
+    # Starter ohne Handy (z. B. Fire TV): keine Meldung (2.76.30-beta.6, Marcos Wunsch)
     t = m.start_timer(60, "Reis", by_id="u9")
     m._timer_due(t["id"])
     await hass.async_block_till_done()
-    assert len(calls_a) == 3 and len(calls_b) == 2
+    assert len(calls_a) == 2 and len(calls_b) == 1
+    # „nur Starter“ braucht keine Auswahl: leere Liste bleibt an, Handy des Starters bekommt es
+    assert m.set_timer_notify([], starter=True) == {"services": [], "starter": True}
+    assert m.as_dict()["settings"]["timer_notify"] == {"services": [], "starter": True}
+    t = m.start_timer(60, "Pizza", by_id="u1")
+    m._timer_due(t["id"])
+    await hass.async_block_till_done()
+    assert len(calls_a) == 3 and len(calls_b) == 1
     # leer = aus, gespeichert
     assert m.set_timer_notify([]) is None and m.as_dict()["settings"]["timer_notify"] is None
     t = m.start_timer(60, "Tee")
@@ -5728,3 +5758,72 @@ async def test_photo_search_new_then_old(hass, setup, aioclient_mock):
     assert [r["url"] for r in res["results"]] == [base + "7/f.jpg"]
     old = [c for c in aioclient_mock.mock_calls if "cgi/search.pl" in str(c[1]) and "openfoodfacts" in str(c[1])]
     assert old and old[0][1].query.get("page_size") == "24"
+
+
+async def test_rezepte_sensor(hass, setup, hass_ws_client) -> None:
+    """👨‍🍳 sensor.einkaufsliste_rezepte: Anzahl + Namen (A–Z) + 📅 diese Woche – für eine input_select-Automation."""
+    client = await hass_ws_client(hass)
+    nid = 0
+
+    async def ws(**msg):
+        nonlocal nid
+        nid += 1
+        await client.send_json({"id": nid, **msg})
+        res = await client.receive_json()
+        assert res["success"] is True, res
+        return res.get("result")
+
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    assert st is not None and st.state == "0" and st.attributes["rezepte"] == []
+    await ws(type="einkaufsliste/recipe/add", name="Lasagne")
+    r2 = await ws(type="einkaufsliste/recipe/add", name="Apfelkuchen")
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    assert st.state == "2" and st.attributes["rezepte"] == ["Apfelkuchen", "Lasagne"]
+    assert st.attributes["diese_woche"] == []
+    rid = (r2.get("recipe") or r2)["id"]
+    await ws(type="einkaufsliste/recipe/update", recipe_id=rid, name="Zwiebelkuchen", plan="week")
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    assert st.attributes["rezepte"] == ["Lasagne", "Zwiebelkuchen"] and st.attributes["diese_woche"] == ["Zwiebelkuchen"]
+    # ⚡ Ein Artikel ändert nichts an den Rezepten → Sensor wird nicht neu geschrieben
+    before = st.last_updated
+    await ws(type="einkaufsliste/item/add", name="Milch")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.einkaufsliste_rezepte").last_updated == before
+    await ws(type="einkaufsliste/recipe/remove", recipe_id=rid)
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    assert st.state == "1" and st.attributes["rezepte"] == ["Lasagne"] and st.attributes["diese_woche"] == []
+
+
+# ---------------------------------------------------------------- 🆕 Beta 2.76.30-beta.10
+async def test_kochmodus_letzter_schritt_selbst_aus(hass, setup, freezer) -> None:
+    """💤 Auf dem letzten Schritt geht die Kochmodus-Anzeige nach 30 Min von selbst aus – läuft ein Timer, erst 30 Min nach dessen Ende."""
+    m = mgr(hass)
+
+    async def tick(**kw):
+        freezer.tick(timedelta(**kw))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    # Mitten im Rezept: 31 Min reichen nicht, die Anzeige bleibt (6 Stunden)
+    m.set_cooking({"sid": "a", "name": "Suppe", "step": 2, "total": 3})
+    await tick(minutes=31)
+    assert m.cooking is not None
+    # Letzter Schritt ohne Timer: nach 30 Min aus
+    m.set_cooking({"sid": "a", "name": "Suppe", "step": 3, "total": 3})
+    await tick(minutes=29)
+    assert m.cooking is not None
+    await tick(minutes=2)
+    assert m.cooking is None
+    # Letzter Schritt MIT Timer (45 Min): bleibt an, bis 30 Min nach Timer-Ende
+    m.start_timer(45 * 60, "Ofen")
+    m.set_cooking({"sid": "a", "name": "Suppe", "step": 3, "total": 3})
+    await tick(minutes=31)
+    assert m.cooking is not None  # Timer läuft noch
+    await tick(minutes=30)  # jetzt 61 Min: Timer seit 16 Min fertig
+    assert m.cooking is not None
+    await tick(minutes=15)  # 76 Min: 31 Min nach Timer-Ende
+    assert m.cooking is None

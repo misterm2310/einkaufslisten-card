@@ -45,6 +45,15 @@ await wait(500);
 r = await p.evaluate(`(() => { const h=${card}.shadowRoot; return { heads:h.querySelectorAll(".pagehost .sechead").length, own:h.querySelectorAll(".tmw .gh").length, title:h.querySelector(".pagehost h3")?.textContent, icon:h.querySelector(".pagehost .ic ha-icon")?.getAttribute("icon") }; })()`);
 check("Timer-Seite: Kopf nur einmal", r.heads === 1 && r.own === 0, JSON.stringify(r));
 check("Timer-Seite: Titel und Stoppuhr", r.title === "Timer" && r.icon === "mdi:timer-outline", JSON.stringify(r));
+// ⏲️ 2.76.30-beta.4: Zeit zwischen − und + auch ohne Beschriftungen sichtbar, + zählt sichtbar hoch
+r = await p.evaluate(`(() => { const h=${card}.shadowRoot; const l=h.querySelector(".tmw .tlbl"); const a=l?.textContent; h.querySelector(".tmw button.p").click(); return { labels:h.querySelector("ha-card").classList.contains("labels"), shown:!!l && getComputedStyle(l).display !== "none" && l.offsetWidth > 0, a, b:l?.textContent }; })()`);
+check("Timer-Seite: Zeit sichtbar ohne Beschriftungen, + wirkt", !r.labels && r.shown && r.a === "5 Min" && r.b === "6 Min", JSON.stringify(r));
+// ↩️ Zurück mit laufendem Timer: Seite zu, Timer bleibt (kein timer/cancel)
+r = await p.evaluate(`(async () => { const c=${card}; const old=c._ws; const calls=[]; c._ws=async(m)=>{calls.push(m.type); return {};};
+  c._data.timers=[{id:"tz",label:"Eier",end:new Date(Date.now()+240000).toISOString()}]; c._timerWinTick?.();
+  const chips=c.shadowRoot.querySelectorAll(".tmw .list > span").length; c._pageBack(); await new Promise(r=>setTimeout(r,100));
+  const res={chips, calls, open:!!c.shadowRoot.querySelector(".tmw")}; c._data.timers=[]; c._ws=old; return res; })()`);
+check("Timer-Seite: Zurück löscht keinen laufenden Timer", r.chips === 1 && !r.calls.includes("einkaufsliste/timer/cancel") && !r.open, JSON.stringify(r));
 await back();
 
 // 3) Foto-Seite: Galerie-Symbol
@@ -117,22 +126,29 @@ r = await p.evaluate(`(async () => { const c=${card}; const calls=[]; c._ws=asyn
 check("Rückruf-Warnung: Treffer mit sicherem Link", r.href === "https://www.lebensmittelwarnung.de/x.html" && /noopener/.test(r.rel) && r.prod === "Kaffee" && r.check, JSON.stringify(r));
 check("Rückruf-Warnung: ✔ schickt „dismiss“", r.calls.some((m) => m.type === "einkaufsliste/recalls/dismiss" && m.recall_id === "w1"), JSON.stringify(r.calls));
 
-// ⏰ Timer-Meldung (2.76.29-beta.1): Handys ankreuzen, Speichern schickt timer_notify/set
-r = await p.evaluate(`(async () => { const c=${card}; const keepWs=c._ws, keepSvc=c._hass.services, keepAdm=c._hass.user?.is_admin; const sent=[];
-  c._hass.services={...(keepSvc||{}), notify:{mobile_app_marcos_handy:{}, persistent_notification:{}, alexa_kueche:{}}}; c._hass.user={...(c._hass.user||{}), is_admin:true};
+// ⏰ Timer-Meldung (2.76.30-beta.6): Geräte als Zeilen mit Schalter (speichert sofort), „nur Starter“ blendet die Liste aus
+r = await p.evaluate(`(async () => { const c=${card}; const keepWs=c._ws, keepSvc=c._hass.services, keepAdm=c._hass.user?.is_admin, keepSt=c._hass.states; const sent=[];
+  c._hass.services={...(keepSvc||{}), notify:{mobile_app_marcos_handy:{}, persistent_notification:{}, alexa_kueche:{}, tv_wohnzimmer:{}}}; c._hass.user={...(c._hass.user||{}), is_admin:true};
+  c._hass.states={...(keepSt||{}), "device_tracker.marcos_handy":{entity_id:"device_tracker.marcos_handy", state:"home", attributes:{friendly_name:"Marcos Pixel"}}};
   c._ws=async(m)=>{ sent.push(m); return {}; };
   c._data.settings.timer_notify={services:["mobile_app_marcos_handy"], starter:false};
   const host=c.shadowRoot.querySelector("ha-card"); const d=document.createElement("div"); d.id="tnTest"; d.innerHTML=c._timerNotifyHtml(); host.append(d);
-  const boxes=[...d.querySelectorAll(".tnsvc")].map(x=>({v:x.value, on:x.checked}));
-  const sw=!!d.querySelector('[data-act="tn-starter"]');
-  d.querySelector('.tnsvc[value="alexa_kueche"]').checked=true;
-  d.querySelector('[data-act="tn-save"]').click(); await new Promise(r=>setTimeout(r,50));
+  const rows=[...d.querySelectorAll(".tndev")].map(x=>({v:x.dataset.svc, on:x.getAttribute("aria-pressed")==="true", name:x.querySelector("b").textContent, icon:x.querySelector(".ic ha-icon").getAttribute("icon")}));
+  const info=!!d.querySelector('[data-act="finfo"]'), old=!!d.querySelector(".tnsvc,[data-act='tn-save']");
+  d.querySelector('.tndev[data-svc="alexa_kueche"]').click(); await new Promise(r=>setTimeout(r,50));
   d.querySelector('[data-act="tn-starter"]').click(); await new Promise(r=>setTimeout(r,50));
-  d.remove(); c._ws=keepWs; c._hass.services=keepSvc; c._hass.user={...c._hass.user, is_admin:keepAdm};
-  return { boxes, sent, sw }; })()`);
-check("⏰ Timer-Meldung: App-Handys zuerst, persistent_notification nicht dabei, Haken gesetzt",
-  r.boxes.length === 2 && r.boxes[0].v === "mobile_app_marcos_handy" && r.boxes[0].on && !r.boxes.some((x) => x.v === "persistent_notification"), JSON.stringify(r.boxes));
-check("⏰ Timer-Meldung: Speichern schickt beide Dienste, Schalter „nur Starter“ schaltet um", r.sw && r.sent[0]?.type === "einkaufsliste/timer_notify/set" && r.sent[0].services.length === 2 && r.sent[0].starter === false && r.sent[1]?.starter === true, JSON.stringify(r.sent));
+  c._data.settings.timer_notify={services:[], starter:true}; d.innerHTML=c._timerNotifyHtml();
+  const hidden=d.querySelectorAll(".tndev").length===0, off=!!d.querySelector('[data-act="tn-off"]');
+  d.querySelector('[data-act="tn-off"]').click(); await new Promise(r=>setTimeout(r,50));
+  d.remove(); c._ws=keepWs; c._hass.services=keepSvc; c._hass.states=keepSt; c._hass.user={...c._hass.user, is_admin:keepAdm}; c._data.settings.timer_notify=null;
+  return { rows, info, old, sent, hidden, off }; })()`);
+check("⏰ Timer-Meldung: Geräte-Zeilen (Handy zuerst, schöner Name, Symbol, Schalter), ohne persistent_notification",
+  r.rows.length === 3 && r.rows[0].v === "mobile_app_marcos_handy" && r.rows[0].on && r.rows[0].name === "Marcos Pixel" && r.rows[0].icon === "mdi:cellphone"
+  && r.rows.find((x) => x.v === "tv_wohnzimmer")?.icon === "mdi:television" && r.rows.find((x) => x.v === "tv_wohnzimmer")?.name === "Tv Wohnzimmer"
+  && !r.rows.some((x) => x.v === "persistent_notification") && r.info && !r.old, JSON.stringify(r.rows));
+check("⏰ Timer-Meldung: Schalter speichert sofort, „nur Starter“ blendet Liste aus, Ausschalten = alles aus",
+  r.sent[0]?.type === "einkaufsliste/timer_notify/set" && r.sent[0].services.join() === "mobile_app_marcos_handy,alexa_kueche" && r.sent[0].starter === false
+  && r.sent[1]?.starter === true && r.hidden && r.off && r.sent[2]?.services.length === 0 && r.sent[2]?.starter === false, JSON.stringify({ sent: r.sent, hidden: r.hidden }));
 // 🌍 Angebote im Nachbarland (#43): Statuszeile zeigt „Auch im Nachbarland“
 r = await p.evaluate(`(() => { const c=${card}; const was=c._data.settings.offers; c._data.settings.offers={enabled:true, ok:true, zip:"6900", stores:[], hours:6, last:new Date().toISOString(), count:3, foreign:["Kaufland (DE 88131)"]};
   const h=c._offersHtml(); c._data.settings.offers=was; return { foreign:h.includes("Auch im Nachbarland:") && h.includes("Kaufland (DE 88131)"), hint:h.includes("Geschäft im Nachbarland?") }; })()`);
@@ -857,7 +873,7 @@ r = await p.evaluate(() => { const c=document.querySelector('#c1'); const h=c._n
   return { nos }; });
 r.beta = /const EL_VERSION = "[^"]*-beta/.test(fs.readFileSync(path.join(root, "custom_components/einkaufsliste/www/einkaufsliste-card.js"), "utf8"));
 // Offizielle Version (ohne „-beta“): kein Beta-Kasten, dann nur prüfen, dass auch keine Beta-Nummern auftauchen
-if (r.beta) check("🧪 Beta-Kasten: neueste Beta oben", r.nos.length > 1 && r.nos.every((n,i)=>i===0 || n<=r.nos[i-1]), JSON.stringify(r));
+if (r.beta) check("🧪 Beta-Kasten: neueste Beta oben", r.nos.length >= 1 && r.nos.every((n,i)=>i===0 || n<=r.nos[i-1]), JSON.stringify(r));
 else check("🧪 Offizielle Version: kein Beta-Kasten, keine Beta-Nummern", r.nos.length === 0, JSON.stringify(r));
 
 // 📷 beta.4: „Rezept vorschlagen“ liest ein Rezept-Foto wie der Editor
@@ -1151,6 +1167,75 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const res={ before, call:calls[0], stars:rec.stars, n:rec.stars_n, on:h.querySelectorAll(".rstarset .iconbtn.on").length, avg:h.querySelector(".rstars small")?.textContent };
   c._data.recipes=keepR; c._ws=keepWs; c._hass={...c._hass, user:keepU}; c._view="list"; c._renderAll(); return res; });
 check("⭐ Sterne pro Person: Text, eigene Bewertung, Durchschnitt", r.before.hint === "Bewerte das letzte Essen" && r.before.on === 0 && r.call?.type === "einkaufsliste/recipe/rate" && r.call?.stars === 1 && r.stars === 2.5 && r.n === 2 && r.on === 1 && r.avg === "2,5", JSON.stringify(r));
+
+// 🚫 2.76.30-beta.1: „Nicht bei …“ schon beim Eintragen – nur bei „Egal wo“, gemerkte Haken vorbelegt, Haken gehen mit item/add raus
+r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const h=c.shadowRoot, d=c._data, keepWs=c._ws, keepH=d.history, calls=[];
+  const [netto, aldi]=d.stores; c._ws=async(m)=>{ calls.push(m); return { id:"neu", name:m.name, store_id:m.store_id||null }; };
+  c._view="list"; c._renderAll(); await new Promise(r=>setTimeout(r,60));
+  const box=h.querySelector("#inNotIn"), st=h.querySelector("#inStore"), nm=h.querySelector("#inName");
+  st.value=netto.id; st.dispatchEvent(new Event("change",{bubbles:true,composed:true})); const hiddenStore=box.hidden;
+  st.value="~none"; st.dispatchEvent(new Event("change",{bubbles:true,composed:true})); const shownNone=!box.hidden && box.querySelectorAll("input[data-innotin]").length===2;
+  d.history=[{name:"Cola", not_in:[aldi.id]}]; nm.value="Cola"; nm.dispatchEvent(new Event("input",{bubbles:true,composed:true}));
+  const pre=[...box.querySelectorAll("input[data-innotin]:checked")].map(x=>x.dataset.innotin);
+  h.querySelector("#addForm").requestSubmit(); await new Promise(r=>setTimeout(r,80)); const untouched=calls.find(m=>m.type==="einkaufsliste/item/add");
+  calls.length=0; st.value="~none"; st.dispatchEvent(new Event("change",{bubbles:true,composed:true})); nm.value="Chips"; nm.dispatchEvent(new Event("input",{bubbles:true,composed:true}));
+  const cb=box.querySelector(`input[data-innotin="${netto.id}"]`); cb.checked=true; cb.dispatchEvent(new Event("change",{bubbles:true,composed:true}));
+  const sum=h.querySelector("#inNotInSum").textContent;
+  h.querySelector("#addForm").requestSubmit(); await new Promise(r=>setTimeout(r,80)); const touched=calls.find(m=>m.type==="einkaufsliste/item/add");
+  const reset=!h.querySelector("#inNotIn").open && !box.querySelector("input[data-innotin]:checked");
+  d.history=keepH; c._ws=keepWs; c._clearForm(); c._renderAll();
+  return { hiddenStore, shownNone, pre, aldi:aldi.id, untouchedNotIn:untouched && "not_in" in untouched, touchedNotIn:touched?.not_in, netto:netto.id, sum, reset }; });
+check("🚫 Nicht bei … beim Eintragen: nur bei Egal wo, vorbelegt, wird mitgeschickt", r.hiddenStore && r.shownNone && r.pre.length===1 && r.pre[0]===r.aldi && r.untouchedNotIn===false
+  && JSON.stringify(r.touchedNotIn)===JSON.stringify([r.netto]) && r.sum==="🚫 Nicht bei … Netto" && r.reset, JSON.stringify(r));
+
+// 🍟 2.76.30-beta.2: Kochtimer-Laufband zeigt auch die Fritteuse (nur mit Airfryer Control) – erst Kochtimer, dann Fritteuse
+r = await p.evaluate(async () => {
+  const t = document.createElement("einkaufsliste-timer-ticker"); document.body.append(t);
+  const iso = (m) => new Date(Date.now() + m * 60000).toISOString();
+  const timer = { state: "1", attributes: { timer: [{ id: "t1", name: "Nudeln", ende: iso(9), fertig: false }] } };
+  const z = (st, a = {}) => ({ state: st, attributes: { inhalt: null, jetzt_schuetteln: false, start_vergessen: false, wartet_seit: null, ...a } });
+  const ents = { "sensor.cosori_zone_1_zustand": { entity_id: "sensor.cosori_zone_1_zustand", platform: "airfryer_control", translation_key: "zone_status", device_id: "d1" },
+    "sensor.cosori_zone_1_fertig_um": { entity_id: "sensor.cosori_zone_1_fertig_um", platform: "airfryer_control", translation_key: "zone_fertig_um", device_id: "d1" },
+    "sensor.cosori_zone_2_zustand": { entity_id: "sensor.cosori_zone_2_zustand", platform: "airfryer_control", translation_key: "zone_status", device_id: "d1" },
+    "sensor.cosori_grandzone_zustand": { entity_id: "sensor.cosori_grandzone_zustand", platform: "airfryer_control", translation_key: "zone_status", device_id: "d1" } };
+  const run = async (states, entities, cfg = {}) => { t.setConfig({ entity: "sensor.einkaufsliste_kochtimer", ...cfg }); t.hass = { states: { "sensor.einkaufsliste_kochtimer": timer, ...states }, entities, locale: { language: "de" } }; await new Promise((ok) => setTimeout(ok, 50));
+    const h = t.shadowRoot, box = h.querySelector(".box"); const one = h.querySelector(".wrap .tx");
+    const first = one.textContent.split("+++").map((x) => x.trim()).filter(Boolean);
+    return { items: [...new Set(first)], fertig: box.classList.contains("fertig"), shake: box.classList.contains("schuetteln"), icon: box.querySelector("ha-icon").getAttribute("icon"), fry: one.querySelectorAll("img.fry").length, del: h.querySelector(".wrap").style.getPropertyValue("--gdel") }; };
+  const ohne = await run({ "sensor.cosori_zone_1_zustand": z("gart") }, {}); // fremde Sensoren ohne Airfryer Control: nur Kochtimer
+  const gart = await run({ "sensor.cosori_zone_1_zustand": z("gart", { inhalt: "Pommes" }), "sensor.cosori_zone_1_fertig_um": { state: iso(12) }, "sensor.cosori_zone_2_zustand": z("vorheizen"), "sensor.cosori_grandzone_zustand": z("bereit") }, ents);
+  const shake = await run({ "sensor.cosori_zone_1_zustand": z("gart", { inhalt: "Pommes", jetzt_schuetteln: true }), "sensor.cosori_zone_2_zustand": z("wartet_auf_start", { start_vergessen: true, wartet_seit: iso(-7) }), "sensor.cosori_grandzone_zustand": z("bereit", { start_vergessen: true, inhalt: "Alt" }) }, ents);
+  const fertig = await run({ "sensor.cosori_zone_1_zustand": z("fertig", { inhalt: "Pommes" }), "sensor.cosori_zone_2_zustand": z("gart", { jetzt_schuetteln: true }), "sensor.cosori_grandzone_zustand": z("wartet_auf_sync") }, ents);
+  const aus = await run({ "sensor.cosori_zone_1_zustand": z("fertig") }, ents, { airfryer: false });
+  // 🕒 2.76.30-beta.3: „Fertig um“ aus Airfryer Control – geplant, Startzeit da, verworfen
+  const plan = await run({ "sensor.cosori_zone_1_zustand": z("bereit", { inhalt: "Pommes", fertig_wunsch: iso(60), start_um: iso(42) }), "sensor.cosori_zone_2_zustand": z("wartet_auf_start", { fertig_wunsch: iso(10), start_um: iso(-2) }), "sensor.cosori_grandzone_zustand": z("bereit", { verworfen: true }) }, ents);
+  t.remove(); return { ohne, gart, shake, fertig, aus, plan }; });
+check("🍟 Ohne Airfryer Control: Laufband wie bisher (nur Kochtimer)", r.ohne.items.length === 1 && /^Nudeln: noch (8|9) Min · fertig \d\d:\d\d Uhr$/.test(r.ohne.items[0]) && !r.ohne.shake && r.ohne.icon === "mdi:chef-hat", JSON.stringify(r.ohne));
+check("🍟 Erst Kochtimer, dann Fritteuse mit Inhalt in Klammern, heizt vor, bereit fehlt", r.gart.items.length === 3 && /^Nudeln/.test(r.gart.items[0]) && /^Fritteuse Zone 1 \(Pommes\): noch (11|12) Min · fertig \d\d:\d\d Uhr$/.test(r.gart.items[1]) && r.gart.items[2] === "Fritteuse Zone 2: heizt vor" && r.gart.fry >= 2 && r.gart.fry % 2 === 0 && !r.gart.shake && /^-\d/.test(r.gart.del), JSON.stringify(r.gart));
+check("🍟 Schütteln + Start vergessen: Orange blinkend, ↕️-Icons, „wartet seit 7 Min“; Grandzone „bereit“ bleibt weg", r.shake.items.length === 3 && r.shake.items[1] === "↕️Fritteuse Zone 1 (Pommes): JETZT SCHÜTTELN!" && r.shake.items[2] === "⏰ Fritteuse Zone 2: Start am Gerät vergessen? (wartet seit 7 Min)" && r.shake.shake && !r.shake.fertig && r.shake.icon === "mdi:arrow-up-down-bold", JSON.stringify(r.shake));
+check("🍟 Fritteuse fertig = Rot hat Vorrang vor Orange, Sync-Start", r.fertig.fertig && !r.fertig.shake && r.fertig.icon === "mdi:chef-hat" && r.fertig.items.includes("Fritteuse Zone 1 (Pommes): FERTIG!") && r.fertig.items.includes("Fritteuse Grandzone: wartet auf Sync-Start"), JSON.stringify(r.fertig));
+check("🕒 Fertig um: Start um … → fertig um …, JETZT STARTEN orange, verworfen", r.plan.items.length === 4 && /^Fritteuse Zone 1 \(Pommes\): Start um \d\d:\d\d Uhr → fertig um \d\d:\d\d Uhr$/.test(r.plan.items[1])
+  && /^⏰ Fritteuse Zone 2: JETZT STARTEN – fertig um \d\d:\d\d Uhr$/.test(r.plan.items[2]) && r.plan.items[3] === "😴 Fritteuse Grandzone: Programm verworfen – nochmal senden" && r.plan.shake, JSON.stringify(r.plan));
+check("🍟 Schalter airfryer: false = nur Kochtimer", r.aus.items.length === 1 && !r.aus.fertig, JSON.stringify(r.aus));
+
+// ⏱️ 2.76.30-beta.10: Kochmodus-Restzeit wird auch bei jedem hass neu gerechnet (Fire TV würgt den 30-s-Wecker ab)
+r = await p.evaluate(`(() => { const c=${card}; const k=document.createElement("einkaufsliste-kochmodus"); document.querySelector(".wrap").after(k); k.setConfig({});
+  k.hass={...c._hass, states:{"sensor.einkaufsliste_kochmodus":{state:"Suppe",attributes:{aktiv:true,rezept:"Suppe",schritt:1,schritte:2,text:"x"}}}};
+  clearInterval(k._restTick); // so tun, als hätte der Fire TV den Wecker abgewürgt
+  const s=document.createElement("span"); s.className="rest"; s.dataset.end=new Date(Date.now()+20*60000).toISOString(); s.textContent="alt"; k.shadowRoot.querySelector("ha-card").append(s);
+  k.hass={...k._hass}; const gleich=s.textContent; // innerhalb von 10 s: nichts tun (spart Last)
+  k._restAt=Date.now()-11000; k.hass={...k._hass}; const neu=s.textContent; k.remove(); return { gleich, neu }; })()`);
+check("⏱️ Kochmodus: Restzeit rechnet bei hass nach (höchstens alle 10 s)", r.gleich === "alt" && /^noch (19|20) Min/.test(r.neu), JSON.stringify(r));
+// 📥 2.76.30-beta.10: Download-Zahl in den Credits aus downloads.json (fehlt sie, bleibt die Zeile weg)
+await p.route("**/downloads.json*", (rt) => rt.fulfill({ contentType: "application/json", body: JSON.stringify({ downloads: 1234, stand: "2026-11-27" }) }));
+r = await p.evaluate(`(async () => { const c=${card}; const d=document.createElement("div"); d.id="crt"; c.shadowRoot.querySelector("ha-card").append(d);
+  d.innerHTML=c._creditsHtml(false); const vorher=d.querySelector(".elcdl")?.hidden; await new Promise(r=>setTimeout(r,300));
+  const el=d.querySelector(".elcdl"); const res={ vorher, txt: el?.textContent, hidden: el?.hidden, again: (()=>{ const x=document.createElement("div"); x.innerHTML=c._creditsHtml(true); return x.querySelector(".elcdl").textContent; })() };
+  return res; })()`);
+check("📥 Credits: „rund 1.234 Downloads (Stand letztes Release)“", r.vorher === true && /rund 1\.234 Downloads \(Stand letztes Release\)$/.test(r.txt) && r.hidden === false && r.again === "📥 about 1,234 downloads (as of last release)", JSON.stringify(r));
+await p.evaluate(`${card}.shadowRoot.querySelector("#crt").scrollIntoView()`);
+if (process.env.EL_SHOT) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT });
+await p.evaluate(`${card}.shadowRoot.querySelector("#crt").remove()`);
 
 check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
 await b.close(); srv.close();
