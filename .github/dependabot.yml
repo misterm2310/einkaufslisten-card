@@ -1,0 +1,15 @@
+# 🤖 Dependabot: schaut einmal im Monat, ob es neuere Versionen der GitHub-Actions gibt
+# (z. B. actions/checkout, actions/setup-python) und macht dann einen Vorschlag (Pull Request).
+# Nichts wird automatisch übernommen – Marco entscheidet selbst.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    target-branch: "beta"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Dependabot"
+    labels:
+      - "dependencies"
