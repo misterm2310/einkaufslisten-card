@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.30";
+const EL_VERSION = "2.76.31-beta.1";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.30"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.31-beta.1"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -228,20 +228,20 @@ const EL_GUIDE = [
 // Jeder Eintrag: [Gruppe, Titel de, Titel en, [Punkte de], [Punkte en]]
 const EL_HELP = {
   stores: ["list", [
-    "Pro Geschäft eine Zeile. Mit <b>⌃ ⌄</b> änderst du die Reihenfolge der Reiter. Antippen öffnet die Seite des Geschäfts.",
-    "Dort: Name, Farbe, Icon, <b>📍 Zone(n)</b> für „Nächstes Geschäft“ (die Liste springt dann auf dieses Geschäft, wenn du dort bist; mehrere Zonen = mehrere Filialen), <b>Eigenmarken</b>, <b>🗂️ eigene Kategorien</b> (Häkchen, was es dort gibt, und eine neue nur dafür) und <b>🗺️ eigene Kategorien-Folge</b> (mit ↑↓ so sortieren, wie der Laden aufgebaut ist).",
+    "Pro Geschäft eine Zeile. Am <b>⠿</b> ziehen ändert die Reihenfolge der Reiter. Antippen öffnet die Seite des Geschäfts.",
+    "Dort: Name, Farbe, Icon, <b>📍 Zone(n)</b> für „Nächstes Geschäft“ (die Liste springt dann auf dieses Geschäft, wenn du dort bist; mehrere Zonen = mehrere Filialen), <b>Eigenmarken</b>, <b>🗂️ eigene Kategorien</b> (Häkchen, was es dort gibt, und eine neue nur dafür) und <b>🗺️ eigene Kategorien-Folge</b> (am ⠿ so sortieren, wie der Laden aufgebaut ist).",
     "Außerdem pro Geschäft: <b>🕒 Öffnungszeiten</b>, <b>🏬 Filialen ändern</b> (pro Filiale ✏️ Bearbeiten), <b>🤷 „Egal wo“-Artikel hier nicht zeigen</b> und <b>🔨 Nicht unter „Alle“ zeigen</b> (z. B. Baumarkt: nur im eigenen Reiter).",
     "Neue Geschäfte legst du mit dem „Neu“-Formular an, 🗑️ löscht.",
   ], [
-    "One row per store. <b>⌃ ⌄</b> changes the order of the tabs. Tapping opens the store's page.",
-    "There: name, colour, icon, <b>📍 zone(s)</b> for “Next store” (the list then jumps to this store when you are there; several zones = several branches), <b>own brands</b>, <b>🗂️ own categories</b> (tick what exists there, plus a new one just for it) and <b>🗺️ own category order</b> (sort with ↑↓ the way the shop is laid out).",
+    "One row per store. Drag the <b>⠿</b> to change the order of the tabs. Tapping opens the store's page.",
+    "There: name, colour, icon, <b>📍 zone(s)</b> for “Next store” (the list then jumps to this store when you are there; several zones = several branches), <b>own brands</b>, <b>🗂️ own categories</b> (tick what exists there, plus a new one just for it) and <b>🗺️ own category order</b> (drag the ⠿ to sort the way the shop is laid out).",
     "Also per store: <b>🕒 opening hours</b>, <b>🏬 edit branches</b> (✏️ Edit per branch), <b>🤷 do not show “Anywhere” items here</b> and <b>🔨 do not show under “All”</b> (e.g. hardware store: only in its own tab).",
     "Create new stores with the “New” form, 🗑️ deletes.",
   ]],
   categories: ["list", [
-    "Erst die Liste (Reihenfolge mit ⌃⌄, neue über das Formular darunter), dann die Kategorie antippen: Name, Farbe, Icon (Suche mit deutschen oder englischen Begriffen), Löschen-Knopf unten.",
+    "Erst die Liste (Reihenfolge: am ⠿ ziehen, neue über das Formular darunter), dann die Kategorie antippen: Name, Farbe, Icon (Suche mit deutschen oder englischen Begriffen), Löschen-Knopf unten.",
   ], [
-    "First the list (order with ⌃⌄, new ones via the form below), then tap a category: name, colour, icon (search with German or English words), delete button at the bottom.",
+    "First the list (order: drag the ⠿, new ones via the form below), then tap a category: name, colour, icon (search with German or English words), delete button at the bottom.",
   ]],
   persons: ["list", [
     "Die Namen für die Schnellknöpfe bei „Für wen?“. Person antippen = Name und Farbe ändern. Ohne Personen bleibt das 👤 in der Liste ausgeblendet.",
@@ -260,12 +260,12 @@ const EL_HELP = {
     "<b>Delete shopping list products</b> removes items from the list for good (barcode and suggestion stay). <b>🗓️ Not bought for 3 months</b> shows old products, with “Delete all” if you like.",
   ]],
   recipes: ["list", [
-    "Reiter <b>Rezepte</b> (Knopf „Neues Rezept“, Suche, pro Zeile ✏️), <b>Gruppen</b> (Fisch, Fleisch, Gebäck …; Liste wie bei den Kategorien: Gruppe antippen = Name, Farbe und Icon ändern, ⌃⌄ = Reihenfolge; Icon und Farbe färben die Rezepte) und <b>Rezepte aus Datei</b> (.txt, .md, .csv, .json, 🍲 Mealie-.zip/.json und schema.org; US-Maße werden umgerechnet – nur Admins). Dazu <b>🔗 Rezept aus Link</b> (ganzes Rezept auf einmal) und <b>🧂 Grundvorrat</b> (zentrale Liste: Salz, Pfeffer … gelten in allen Rezepten als „haben wir immer“).",
+    "Reiter <b>Rezepte</b> (Knopf „Neues Rezept“, Suche, pro Zeile ✏️), <b>Gruppen</b> (Fisch, Fleisch, Gebäck …; Liste wie bei den Kategorien: Gruppe antippen = Name, Farbe und Icon ändern, am ⠿ ziehen = Reihenfolge; Icon und Farbe färben die Rezepte) und <b>Rezepte aus Datei</b> (.txt, .md, .csv, .json, 🍲 Mealie-.zip/.json und schema.org; US-Maße werden umgerechnet – nur Admins). Dazu <b>🔗 Rezept aus Link</b> (ganzes Rezept auf einmal) und <b>🧂 Grundvorrat</b> (zentrale Liste: Salz, Pfeffer … gelten in allen Rezepten als „haben wir immer“).",
     "<b>Rezept-Editor:</b> Oben der Name, darunter ein Raster mit Gruppe (wird vorgeschlagen), Mengen, Dauer und Quelle; Nährwerte und Fotos unter „Mehr“. „Mengen für N Personen/Bleche“, <b>⏱️ Dauer ca.</b> (Minuten; steht in der Kochmütze neben der Personenzahl, ohne Eintrag geschätzt mit „≈“, beim Rezept-Link automatisch), <b>🧮 Nährwerte pro Portion</b> (kcal, Eiweiß, Fett …; beim Import automatisch, stehen in der Rezeptliste unter dem Namen), Rezept-Foto, <b>🏷️ Spitznamen</b> zu jeder Zutat, <b>💾 Zwischenspeichern</b> (Editor bleibt offen) oder „Speichern &amp; fertig“, <b>„📷 Foto“</b> oben rechts bei „Eingaben“ (ein Knopf für alles: ohne Text wird es gleich das Rezept-Foto, bei Text fragt die Liste „📖 Rezept lesen“ oder „🍽️ Foto vom Gericht“; Rezept lesen = eine oder mehrere Seiten abfotografieren → Name, Zutaten zum Prüfen und Schritte; die Fotos kommen ans Rezept), Zutaten (wie in der Liste, mit Einheiten und 🧂 „haben wir immer“), <b>„Zutaten einfügen“</b> (Zutaten-Text oder Rezept-Link), <b>Backofen &amp; Co.</b> (Grad, Minuten) und die Zubereitung – eine Zeile pro Schritt. <b>🥕 Zutaten pro Schritt:</b> der Knopf mit der Möhre unter jedem Schritt zeigt, welche Zutaten dazugehören – automatisch aus dem Text erkannt (≈), antippen legt sie fest. Jeder gespeicherte Schritt kann ein <b>Foto</b> haben, das im Koch-Modus bei genau diesem Schritt erscheint. Schritte verschiebst du am <b>⠿</b> (oder mit ↑ ↓).",
     "<b>🔗 Quelle &amp; Original:</b> Beim Import per Link merkt sich das Rezept die Adresse (im Editor unter dem Namen änderbar, auch von Hand eintragbar). In der Rezeptliste öffnet „Original öffnen“ die Seite. <b>👨‍🍳 Kochmodus:</b> Er merkt sich pro Rezept den Schritt und fragt beim nächsten Start, ob du dort weitermachen willst.",
     "<b>🍟 Fritteuse:</b> Hat ein Schritt „Heißluftfritteuse“ mit Programm (Heißluft, Backen, Grillen oder Aufwärmen), Temperatur und Minuten und ist <b>Airfryer Control</b> installiert, steht im Kochmodus (für alle, mit Airfryer Control ab Beta 17) der Knopf „An Airfryer Control schicken“. Du wählst den Korb (es wird immer gefragt); die Fritteuse wird vorbereitet, <b>den Start drückst du am Gerät</b>.",
   ], [
-    "Tabs <b>Recipes</b> (button “New recipe”, search, ✏️ per row), <b>Groups</b> (fish, meat, pastry …; a list like the categories: tap a group = change name, colour and icon, ⌃⌄ = order; icon and colour tint the recipes) and <b>Recipes from file</b> (.txt, .md, .csv, .json; US units are converted – admins only).",
+    "Tabs <b>Recipes</b> (button “New recipe”, search, ✏️ per row), <b>Groups</b> (fish, meat, pastry …; a list like the categories: tap a group = change name, colour and icon, drag the ⠿ = order; icon and colour tint the recipes) and <b>Recipes from file</b> (.txt, .md, .csv, .json; US units are converted – admins only).",
     "<b>Recipe editor:</b> name and group (suggested), “quantities for N people/trays”, <b>⏱️ time approx.</b> (minutes; shown in the chef's hat next to the number of people, estimated with “≈” if empty, filled automatically from a recipe link), <b>🧮 nutrition per serving</b> (kcal, protein, fat …; filled in automatically on import, shown in the recipe list under the name), recipe photo, <b>🏷️ nicknames</b> for each ingredient, <b>💾 Save &amp; continue</b> (editor stays open) or “Save &amp; done”, <b>“📷 Recipe from photos”</b> top right at “Inputs” (photograph one or more pages → name, ingredients to check and steps; the photos are added to the recipe), ingredients (like in the list, with units and 🧂 “always at home”), <b>“Paste ingredients”</b> (ingredient text or recipe link), <b>oven &amp; co.</b> (degrees, minutes) and the preparation – one line per step. <b>🥕 Ingredients per step:</b> the carrot button below each step shows which ingredients belong to it – detected from the text automatically (≈), tapping sets them. Every saved step can have a <b>photo</b> that appears at exactly that step in cook mode. Move steps with the <b>⠿</b> (or with ↑ ↓).",
     "<b>🔗 Source &amp; original:</b> when importing by link the recipe remembers the address (editable under the name in the editor, can also be typed in). In the recipe list “Open original” opens the page. <b>👨‍🍳 Cook mode:</b> it remembers the step per recipe and asks at the next start whether you want to continue there.",
     "<b>🍟 Air fryer:</b> if a step has “Heißluftfritteuse” with a mode (air fry, bake, grill or reheat), temperature and minutes and <b>Airfryer Control</b> is installed, cook mode shows the button “Send to Airfryer Control” (for everyone, with Airfryer Control from beta 17). You pick the basket (it always asks); the fryer is prepared, <b>you press Start on the device</b>.",
@@ -424,6 +424,8 @@ const EL_HELP_TITLES = { // [Titel de, Titel en, Icon]
   listview: ["Listenansicht – für alle", "List view – for everyone", "👁️"], app: ["Offline-App", "Offline app", "📱"], theme: ["Hell / Dunkel", "Light / dark", "🌓"], pin: ["Schutz (PIN)", "Protection (PIN)", "🔒"], privacy: ["Datenschutz", "Privacy", "🛡️"], year: ["Euer Jahr in Einkäufen", "Your year in shopping", "🎁"], statistik: ["Statistik", "Statistics", "📊"], guest: ["Gast-Link", "Guest link", "🎫"],
 };
 const EL_NEWS_MAX = 15;
+// ⠿ Sortier-Griff: ziehen = verschieben, am PC auch antippen und ↑ ↓ drücken (ersetzt seit 2.76.31 die ⌃⌄-Pfeile)
+const EL_DS_HANDLE = `<button type="button" class="dsort" title="Zum Verschieben ziehen (oder ↑ ↓ drücken)" aria-label="Verschieben">⠿</button>`;
 // 📥 Download-Zahl (downloads.json aus der Release-ZIP) – einmal laden, dann für alle Karten merken
 const elDownloads = { p: null, data: null };
 // 🔢 Versionen vergleichen, auch Testversionen: 2.76.15-beta.5 ist neuer als 2.76.14, aber älter als 2.76.15. > 0 = a neuer, < 0 = b neuer
@@ -441,7 +443,10 @@ function elVerCmp(a, b) {
 // 🧪 „Neu in dieser Beta“: immer die höchste Beta-Nummer oben – egal, ob ein Eintrag oben oder unten eingefügt wurde
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
-const EL_BETA_NEWS = [];
+const EL_BETA_NEWS = [
+  ["⠿ <b>Sortieren per Ziehen statt Pfeilen (#50):</b> Geschäfte, Kategorien, Personen, Rezeptgruppen, die eigene Kategorien-Folge eines Geschäfts und die Filialen haben jetzt vorne einen Griff ⠿ – gedrückt halten und an die neue Stelle ziehen, mit Finger oder Maus. Bei langen Listen scrollt die Seite am Rand von selbst mit, daneben scrollt sie ganz normal. Die ⌃⌄-Pfeile sind weg; am PC geht es weiter per Tastatur: ⠿ antippen und ↑ ↓ drücken. Danke an hamic77 für die Idee!",
+   "⠿ <b>Sort by dragging instead of arrows (#50):</b> stores, categories, people, recipe groups, a store's own category order and the branches now have a ⠿ handle at the front – hold it and drag to the new spot, with finger or mouse. In long lists the page scrolls along by itself at the edge, elsewhere it scrolls as usual. The ⌃⌄ arrows are gone; on a PC the keyboard still works: tap ⠿ and press ↑ ↓. Thanks to hamic77 for the idea!", "beta.1"],
+];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
   offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
@@ -3669,6 +3674,13 @@ button:not(.primary):not(.on):not(.lgroup):not(.main):not(.sp-main) ha-icon[icon
 .strow.dragging { position:relative; z-index:2; opacity:.7; background:var(--secondary-background-color, rgba(127,127,127,.12)); border-radius:12px; }
 .sthandle { flex:none; border:none; background:none; color:var(--secondary-text-color); font-size:1.3em; line-height:1; padding:8px 4px; cursor:grab; touch-action:none; user-select:none; }
 .sthandle:focus-visible { outline:2px solid var(--primary-color); border-radius:8px; }
+/* ⠿ Sortier-Griff in den Einstellungen (Geschäfte, Kategorien, Personen, Rezeptgruppen, Kategorien-Folge, Filialen) */
+.dsort { flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; min-width:34px; border:none; background:none; color:var(--secondary-text-color); font-size:1.3em; line-height:1; padding:6px 4px; margin:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+.dsort:focus-visible { outline:2px solid var(--primary-color); border-radius:8px; }
+.dsdrag { position:relative; z-index:3; opacity:.85; box-shadow:0 6px 16px rgba(0,0,0,.25); }
+.dsdrag .dsort { cursor:grabbing; color:var(--primary-color); }
+.brbtnrow .dsort { margin-right:auto; } /* 🏬 Filialen: Griff links, ✏️ Bearbeiten bleibt rechts */
+.dsbefore { box-shadow:0 -3px 0 0 var(--primary-color) !important; } .dsafter { box-shadow:0 3px 0 0 var(--primary-color) !important; }
 .stbtns { display:flex; gap:6px; flex:1 1 100%; justify-content:flex-end; margin-left:0; } /* Symbole unter der Zeile, Text bekommt die volle Breite */
 .stbtns .btn { padding:6px 8px; min-height:0; font-size:.8em; }
 .stbtns .stingbtn.on { background:color-mix(in srgb, #43a047 18%, transparent); }
@@ -5477,10 +5489,10 @@ class EinkaufslisteCard extends HTMLElement {
       // 🏬 pro Filiale alles zusammen: Name, Adresse, Telefon, Zeiten
       main = br.map((b, i) => { // 🏬 pro Filiale eine kurze Zeile – ✏️ öffnet das Bearbeiten-Fenster
         const sub = [b.address ? `<span translate="no">📍 ${esc(b.address)}</span>` : "<span>📍 keine Adresse</span>", `<span>${Array.isArray(b.hours) ? "🕒 Zeiten eingetragen" : "🕒 keine Zeiten"}</span>`, b.phone ? "<span>📞</span>" : "", b.tips ? "<span>💡</span>" : ""].filter(Boolean).join(" · ");
-        return `<div class="hbranch brrow"><div class="hr brtop" data-act="hours-bredit" data-id="${e.id}" data-bid="${b.id}" role="button" tabindex="0" title="Diese Filiale bearbeiten"><ha-icon class="prev" icon="mdi:store-outline"></ha-icon><span class="grow brtxt"><b translate="no">${esc(b.name)}</b><small class="hint">${sub}</small></span></div><div class="hr brbtnrow"><button type="button" class="iconbtn" data-act="hours-brup" data-bid="${b.id}" title="Filiale nach oben" ${i ? "" : "disabled"}><ha-icon icon="mdi:arrow-up"></ha-icon></button><button type="button" class="iconbtn" data-act="hours-brdown" data-bid="${b.id}" title="Filiale nach unten" ${i < br.length - 1 ? "" : "disabled"}><ha-icon icon="mdi:arrow-down"></ha-icon></button><button type="button" class="btn" data-act="hours-bredit" data-id="${e.id}" data-bid="${b.id}" title="Diese Filiale bearbeiten">✏️ Bearbeiten</button></div></div>`;
+        return `<div class="hbranch brrow" data-dsid="${b.id}" data-store="${e.id}"><div class="hr brtop" data-act="hours-bredit" data-id="${e.id}" data-bid="${b.id}" role="button" tabindex="0" title="Diese Filiale bearbeiten"><ha-icon class="prev" icon="mdi:store-outline"></ha-icon><span class="grow brtxt"><b translate="no">${esc(b.name)}</b><small class="hint">${sub}</small></span></div><div class="hr brbtnrow">${br.length > 1 ? EL_DS_HANDLE : ""}<button type="button" class="btn" data-act="hours-bredit" data-id="${e.id}" data-bid="${b.id}" title="Diese Filiale bearbeiten">✏️ Bearbeiten</button></div></div>`;
       }).join("");
     } else main = this._hoursWeekHtml(h, e.id, "");
-    return `<div class="hoursed"><button type="button" class="btn" data-act="hours-toggle" data-id="${e.id}">${br.length ? "🏬 Filialen" : "🕒 Öffnungszeiten"} ▴ zuklappen</button><div class="hr"><button type="button" class="btn" data-act="hours-bradd" data-id="${e.id}" title="Eine Filiale mit eigenen Öffnungszeiten hinzufügen (z. B. 3 Märkte der gleichen Kette)">＋ Filiale</button><button type="button" class="btn" data-act="hours-osm" data-id="${e.id}" title="Sucht das Geschäft bei OpenStreetMap und übernimmt die Zeiten (nur auf Knopfdruck)">🌐 Zeiten aus OpenStreetMap</button></div>${main}${sel}<p class="hint">Hat das Geschäft zu, wird sein Reiter oben grau. Gedrückt halten auf den Namen zeigt die Zeiten. „＋ Zeit“ = mehrere Zeitfenster am Tag (z. B. 8–12 und 14–18 Uhr). „📋 auf Tage…“ überträgt die Zeiten auf andere Tage. 🏬 Mit „＋ Filiale“ hat jede Filiale eigene Zeiten, Adresse, Telefon und Tipps – „✏️ Bearbeiten“ öffnet dafür ein eigenes Fenster. Der Reiter ist nur grau, wenn alle Filialen zu haben. Mit den Pfeilen sortierst du die Filialen. 🌐 „Zeiten aus OpenStreetMap“ sucht das Geschäft im Netz (nur auf Knopfdruck) – die Zeiten stammen von Freiwilligen, bitte kurz prüfen. 🎌 Feiertage kommen aus der Home-Assistant-Integration „Feiertage“ – in jedem Land.</p></div>`;
+    return `<div class="hoursed"><button type="button" class="btn" data-act="hours-toggle" data-id="${e.id}">${br.length ? "🏬 Filialen" : "🕒 Öffnungszeiten"} ▴ zuklappen</button><div class="hr"><button type="button" class="btn" data-act="hours-bradd" data-id="${e.id}" title="Eine Filiale mit eigenen Öffnungszeiten hinzufügen (z. B. 3 Märkte der gleichen Kette)">＋ Filiale</button><button type="button" class="btn" data-act="hours-osm" data-id="${e.id}" title="Sucht das Geschäft bei OpenStreetMap und übernimmt die Zeiten (nur auf Knopfdruck)">🌐 Zeiten aus OpenStreetMap</button></div>${main}${sel}<p class="hint">Hat das Geschäft zu, wird sein Reiter oben grau. Gedrückt halten auf den Namen zeigt die Zeiten. „＋ Zeit“ = mehrere Zeitfenster am Tag (z. B. 8–12 und 14–18 Uhr). „📋 auf Tage…“ überträgt die Zeiten auf andere Tage. 🏬 Mit „＋ Filiale“ hat jede Filiale eigene Zeiten, Adresse, Telefon und Tipps – „✏️ Bearbeiten“ öffnet dafür ein eigenes Fenster. Der Reiter ist nur grau, wenn alle Filialen zu haben. Am ⠿ ziehen sortiert die Filialen. 🌐 „Zeiten aus OpenStreetMap“ sucht das Geschäft im Netz (nur auf Knopfdruck) – die Zeiten stammen von Freiwilligen, bitte kurz prüfen. 🎌 Feiertage kommen aus der Home-Assistant-Integration „Feiertage“ – in jedem Land.</p></div>`;
   }
 
   _hoursCollect(box) {
@@ -5660,6 +5672,20 @@ class EinkaufslisteCard extends HTMLElement {
     let lpTimer = null, lpFired = false;
     const lpSel = "button.tool, button.iconbtn, button.addbtn, .rtools button.btn, .viewhead button.btn, .pagetools button.btn";
     root.addEventListener("pointerdown", () => { EL_ACTIVE = this; }, true);
+    // ⠿ Sortier-Griffe in den Einstellungen: ziehen = verschieben, ↑ ↓ = einen Platz (Tastatur)
+    root.addEventListener("pointerdown", (e) => { const h = e.target.closest?.(".dsort"); if (h) this._dsStart(e, h); });
+    root.addEventListener("keydown", (e) => {
+      const h = e.target.closest?.(".dsort");
+      if (!h || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      const rowEl = h.closest("[data-dsid]"), rows = this._dsRows(rowEl), from = rows.indexOf(rowEl);
+      const to = from + (e.key === "ArrowUp" ? -1 : 1);
+      if (from < 0 || to < 0 || to >= rows.length) return;
+      const ids = rows.map((x) => x.dataset.dsid);
+      ids.splice(to, 0, ids.splice(from, 1)[0]);
+      this._dsFocus = rowEl.dataset.dsid;
+      this._dsCommit(rowEl, ids);
+    });
     // 👆 jeder Knopf ohne sichtbaren Text (nur Symbol) zeigt beim langen Drücken seinen kurzen Namen – nicht nur die Liste oben
     const lpBtn = (t) => {
       const b = t?.closest?.(lpSel);
@@ -7094,10 +7120,8 @@ class EinkaufslisteCard extends HTMLElement {
           <option value="std" ${own ? "" : "selected"}>🗺️ Kategorien wie überall</option>
           <option value="own" ${own ? "selected" : ""}>🗺️ Eigene Kategorien-Folge</option>
         </select></div>
-      ${own ? `<div class="catordlist">${cats.map((c, i) => `<div class="catord"><span class="con">${i + 1}.</span><ha-icon icon="${esc(c.icon || "mdi:tag-outline")}"></ha-icon><span class="grow" translate="no">${esc(c.name)}</span>
-        <button type="button" class="iconbtn" data-act="catord-up" data-store="${esc(store.id)}" data-cat="${esc(c.id)}" title="Nach oben" ${i ? "" : "disabled"}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-        <button type="button" class="iconbtn" data-act="catord-down" data-store="${esc(store.id)}" data-cat="${esc(c.id)}" title="Nach unten" ${i < cats.length - 1 ? "" : "disabled"}><ha-icon icon="mdi:arrow-down"></ha-icon></button></div>`).join("")}</div>
-      <p class="hint">🗺️ So wie du durch den Laden läufst – oben das, woran du zuerst vorbeikommst. Gilt nur im Reiter dieses Geschäfts.</p>` : ""}
+      ${own ? `<div class="catordlist">${cats.map((c, i) => `<div class="catord" data-dsid="${esc(c.id)}" data-store="${esc(store.id)}">${EL_DS_HANDLE}<span class="con">${i + 1}.</span><ha-icon icon="${esc(c.icon || "mdi:tag-outline")}"></ha-icon><span class="grow" translate="no">${esc(c.name)}</span></div>`).join("")}</div>
+      <p class="hint">🗺️ So wie du durch den Laden läufst – oben das, woran du zuerst vorbeikommst. Am ⠿ ziehen = verschieben. Gilt nur im Reiter dieses Geschäfts.</p>` : ""}
     </div>`;
   }
 
@@ -7854,6 +7878,7 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
     }
   }
   _renderSettings() { // danach Kopfzeile (🧑‍🍳, ✕/←) nachziehen – beim Antippen eines Bereichs wird nur dieser Teil neu gebaut
+    if (this._ds) { this._ds.pending = true; return; } // ⠿ beim Ziehen nicht neu zeichnen (sonst reißt das Ziehen ab) – kommt danach
     try { return this._renderSettingsInner(); } finally { this._syncRecipesBtn(); }
   }
   _renderSettingsInner() {
@@ -7868,7 +7893,8 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
     const d = this._data;
     const s = d.settings;
     const row = (kind, e, i, len) => `
-      <div class="srow" data-kind="${kind}" data-id="${e.id}">
+      <div class="srow" data-kind="${kind}" data-id="${e.id}"${kind === "stores" ? "" : ` data-dsid="${e.id}"`}>
+        ${kind === "stores" ? "" : EL_DS_HANDLE}
         ${kind === "stores"
           ? `<input type="color" value="${esc(e.color || "#607d8b")}" data-field="color" title="Farbe">`
           : kind === "categories" || kind === "persons" || kind === "recipe_groups"
@@ -7876,8 +7902,6 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
             : `<ha-icon class="prev" icon="${esc(kind === "persons" ? "mdi:account-outline" : e.icon || "mdi:tag-outline")}"></ha-icon>`}
         <input class="grow" value="${esc(e.name)}" data-field="name" placeholder="${{ stores: "Name, z. B. Aldi", categories: "Name, z. B. Getränke", persons: "Name, z. B. Oma", recipe_groups: "Name, z. B. Grillen" }[kind] || "Name"}">
         ${kind === "categories" || kind === "recipe_groups" ? this._iconField(e.icon, 'data-field="icon"') : ""}
-        ${kind === "stores" ? "" : `<button class="iconbtn" data-act="up" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button>
-        <button class="iconbtn" data-act="down" ${i === len - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`}
         <button class="iconbtn" data-act="group-remove" title="Löschen"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>
       </div>
       ${kind === "categories" || kind === "recipe_groups" ? `<div class="picker" hidden></div>` : ""}
@@ -7971,10 +7995,9 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
           const nz = storeZones(e).length, nb = (e.brands || []).length;
           const nbr = Array.isArray(e.branches) ? e.branches.length : 0;
           const info = [nbr ? `🏬 ${nbr} ${nbr === 1 ? "Filiale" : "Filialen"}` : Array.isArray(e.hours) ? "🕒 Öffnungszeiten" : "", nz ? `📍 ${nz} ${nz === 1 ? "Zone" : "Zonen"}` : storePoints(d, e).length ? "📍 wird erkannt" : "", nb ? `🏷️ ${nb} ${nb === 1 ? "Marke" : "Marken"}` : "", Array.isArray(e.cat_order) ? "🗺️ eigene Reihenfolge" : ""].filter(Boolean).join(" · ") || "antippen zum Einstellen";
-          return `<div class="srow storerow" data-kind="stores" data-id="${e.id}" style="--sc:${esc(e.color || "#607d8b")}">
+          return `<div class="srow storerow" data-kind="stores" data-id="${e.id}" data-dsid="${e.id}" style="--sc:${esc(e.color || "#607d8b")}">
+            ${EL_DS_HANDLE}
             <button class="storepick grow" type="button" data-act="store-sel" data-id="${e.id}"><ha-icon icon="${esc(this._storeIcon(e))}"></ha-icon><span><b translate="no">${esc(e.name)}</b><small>${esc(info)}</small></span></button>
-            <button class="iconbtn" data-act="up" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button>
-            <button class="iconbtn" data-act="down" ${i === d.stores.length - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           </div>`;
         }).join("")}</div>
         <form class="srow" data-addkind="stores">
@@ -7983,7 +8006,7 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
           <button class="primary" type="submit" title="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button>
         </form>
         <p class="hint">🎨 Bekannte Ketten (Aldi, Lidl, Rewe, Edeka, dm …) bekommen beim Tippen gleich ihre Logo-Farbe. Lieber eine andere? Einfach selbst wählen, die bleibt dann.</p>
-        <p class="hint">⌃⌄ = Reihenfolge der Reiter oben. Geschäft antippen = Name, Farbe, Icon, 📍 Zonen, 🏷️ Eigenmarken und 🗺️ Reihenfolge der Kategorien einstellen.</p>`;
+        <p class="hint">Am ⠿ ziehen = Reihenfolge der Reiter oben. Geschäft antippen = Name, Farbe, Icon, 📍 Zonen, 🏷️ Eigenmarken und 🗺️ Reihenfolge der Kategorien einstellen.</p>`;
       } },
       { key: "categories", icon: "mdi:shape-outline", title: "Kategorien", info: d.categories.length === 1 ? "1 Kategorie" : `${d.categories.length} Kategorien`, html: () => {
         // 🗂️ wie bei den Geschäften: erst die Liste, antippen = nur diese Kategorie einstellen
@@ -7999,10 +8022,9 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
         <p class="hint">Name, Farbe und Icon ändern, 🗑️ löscht die Kategorie. Icon: einfach den Namen tippen (z. B. <b>hund</b>, <b>dog</b> oder <b>fish</b>) und aus der Vorschau antippen.</p>`;
         }
         return `
-        <div class="storelist">${d.categories.map((e, i) => `<div class="srow storerow" data-kind="categories" data-id="${e.id}" style="--sc:${esc(e.color || "#9e9e9e")}">
+        <div class="storelist">${d.categories.map((e, i) => `<div class="srow storerow" data-kind="categories" data-id="${e.id}" data-dsid="${e.id}" style="--sc:${esc(e.color || "#9e9e9e")}">
+            ${EL_DS_HANDLE}
             <button class="storepick grow" type="button" data-act="cat-sel" data-id="${e.id}"><ha-icon icon="${esc(catIcon(e))}"></ha-icon><span><b translate="no">${esc(e.name)}</b><small>antippen zum Einstellen</small></span></button>
-            <button class="iconbtn" data-act="up" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button>
-            <button class="iconbtn" data-act="down" ${i === d.categories.length - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           </div>`).join("")}</div>
         <form class="srow stack" data-addkind="categories">
           <input class="grow" name="name" placeholder="Neue Kategorie, z. B. Getränke">
@@ -8010,7 +8032,7 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
           <button class="primary" type="submit" title="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon>Hinzufügen</button>
         </form>
         <div class="picker" hidden></div>
-        <p class="hint">⌃⌄ = Reihenfolge der Kategorien. Kategorie antippen = Name, Farbe und Icon ändern. Icon: einfach den Namen tippen (z. B. <b>hund</b>, <b>dog</b> oder <b>fish</b>) und aus der Vorschau antippen.</p>`;
+        <p class="hint">Am ⠿ ziehen = Reihenfolge der Kategorien. Kategorie antippen = Name, Farbe und Icon ändern. Icon: einfach den Namen tippen (z. B. <b>hund</b>, <b>dog</b> oder <b>fish</b>) und aus der Vorschau antippen.</p>`;
       } },
       { key: "recipes", icon: "mdi:chef-hat", title: "Rezepte", info: `${recipes.length ? (recipes.length === 1 ? "1 Rezept" : `${recipes.length} Rezepte`) : "noch keine"} · ${(d.recipe_groups || []).length} Gruppen`, html: () => this._recBoxes(`${this._recTab === "wait" ? this._recWaitHtml() : this._recTab === "file" ? this._recFileHtml() : this._recTab === "groups" ? `
 ${(() => {
@@ -8028,10 +8050,9 @@ ${(() => {
         <p class="hint">Name, Farbe und Icon ändern, 🗑️ löscht die Gruppe. Das Icon der Gruppe bekommen automatisch alle Rezepte dieser Gruppe. Icon: einfach den Namen tippen (z. B. <b>fish</b>, <b>pizza</b> oder <b>cake</b>) und aus der Vorschau antippen.</p>`;
           }
           return `
-        <div class="storelist">${gs.map((e, i) => `<div class="srow storerow" data-kind="recipe_groups" data-id="${e.id}" style="--sc:${esc(e.color || "#9e9e9e")}">
+        <div class="storelist">${gs.map((e, i) => `<div class="srow storerow" data-kind="recipe_groups" data-id="${e.id}" data-dsid="${e.id}" style="--sc:${esc(e.color || "#9e9e9e")}">
+            ${EL_DS_HANDLE}
             <button class="storepick grow" type="button" data-act="rg-sel" data-id="${e.id}"><ha-icon icon="${esc(gIcon(e))}"></ha-icon><span><b translate="no">${esc(e.name)}</b><small>antippen zum Einstellen</small></span></button>
-            <button class="iconbtn" data-act="up" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button>
-            <button class="iconbtn" data-act="down" ${i === gs.length - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           </div>`).join("")}</div>
         <form class="srow stack" data-addkind="recipe_groups">
           <input class="grow" name="name" placeholder="Neue Gruppe, z. B. Grillen">
@@ -8039,7 +8060,7 @@ ${(() => {
           <button class="primary" type="submit" title="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon>Hinzufügen</button>
         </form>
         <div class="picker" hidden></div>
-        <p class="hint">⌃⌄ = Reihenfolge der Gruppen. Gruppe antippen = Name, Farbe und Icon ändern. Das Icon der Gruppe bekommen automatisch alle Rezepte dieser Gruppe. Icon: einfach den Namen tippen (z. B. <b>fish</b>, <b>pizza</b> oder <b>cake</b>) und aus der Vorschau antippen.</p>`;
+        <p class="hint">Am ⠿ ziehen = Reihenfolge der Gruppen. Gruppe antippen = Name, Farbe und Icon ändern. Das Icon der Gruppe bekommen automatisch alle Rezepte dieser Gruppe. Icon: einfach den Namen tippen (z. B. <b>fish</b>, <b>pizza</b> oder <b>cake</b>) und aus der Vorschau antippen.</p>`;
         })()}` : `
         ${recipes.length ? this._recipeSearchHtml("recipeSearchS") : ""}
         <div id="setRecipeList"></div>`}`) },
@@ -8054,17 +8075,16 @@ ${(() => {
         <p class="hint">Name und Farbe ändern, 🗑️ löscht die Person.</p>`;
         }
         return `
-        <div class="storelist">${persons.map((e, i) => `<div class="srow storerow" data-kind="persons" data-id="${e.id}" style="--sc:${esc(e.color || "#9e9e9e")}">
+        <div class="storelist">${persons.map((e, i) => `<div class="srow storerow" data-kind="persons" data-id="${e.id}" data-dsid="${e.id}" style="--sc:${esc(e.color || "#9e9e9e")}">
+            ${EL_DS_HANDLE}
             <button class="storepick grow" type="button" data-act="per-sel" data-id="${e.id}"><ha-icon icon="mdi:account-outline"></ha-icon><span><b translate="no">${esc(e.name)}</b><small>antippen zum Einstellen</small></span></button>
-            <button class="iconbtn" data-act="up" ${i === 0 ? "disabled" : ""} title="Nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button>
-            <button class="iconbtn" data-act="down" ${i === persons.length - 1 ? "disabled" : ""} title="Nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           </div>`).join("")}</div>
         <form class="srow" data-addkind="persons">
           <ha-icon class="prev" icon="mdi:account-plus-outline"></ha-icon>
           <input class="grow" name="name" placeholder="Neue Person, z. B. Oma">
           <button class="primary" type="submit" title="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button>
         </form>
-        <p class="hint">${persons.length ? "Diese Namen erscheinen als Schnellknöpfe bei 👤 „Für wen?“. Person antippen = Name und Farbe ändern." : "Noch keine Personen – solange bleibt das Feld „Für wen?“ ausgeblendet."}</p>`;
+        <p class="hint">${persons.length ? "Diese Namen erscheinen als Schnellknöpfe bei 👤 „Für wen?“. Am ⠿ ziehen = Reihenfolge. Person antippen = Name und Farbe ändern." : "Noch keine Personen – solange bleibt das Feld „Für wen?“ ausgeblendet."}</p>`;
       } },
       { key: "listview", icon: "mdi:eye-outline", title: "Listenansicht – für alle", info: this._viewInfo(), html: () => this._viewHtml() },
       { key: "products", icon: "mdi:package-variant-closed", title: "Produkte/Katalog", info: "alle Produkte, Fotos, Barcodes, löschen", html: () => `
@@ -10482,6 +10502,113 @@ ${(() => {
         e.preventDefault();
       }
     });
+  }
+
+  // ⠿ Sortieren per Ziehen (Geschäfte, Kategorien, Personen, Rezeptgruppen, Kategorien-Folge, Filialen)
+  // Zeilen = Geschwister mit data-dsid; nur der Griff fängt den Finger (touch-action:none), daneben scrollt die Seite normal.
+  _dsRows(rowEl) { return rowEl?.parentElement ? [...rowEl.parentElement.children].filter((x) => x.dataset?.dsid != null) : []; }
+  _dsScroller(el) { // nächster Vorfahre, der wirklich scrollt (auch über die Schatten-Grenze hinweg)
+    for (let n = el; n; n = n.parentElement || n.getRootNode?.()?.host) {
+      if (n === document.body || n === document.documentElement) break;
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+  _dsStart(e, h) {
+    if (this._ds || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const rowEl = h.closest("[data-dsid]"), rows = this._dsRows(rowEl);
+    if (!rowEl || rows.length < 2) return;
+    e.preventDefault(); // kein Markieren/Scrollen – den Fokus bekommt der Griff trotzdem (für ↑ ↓ am PC)
+    try { h.focus({ preventScroll: true }); } catch (_) { /* egal */ }
+    try { h.setPointerCapture(e.pointerId); } catch (_) { /* geht auch ohne */ }
+    const sc = this._dsScroller(rowEl);
+    const ds = this._ds = { rowEl, h, sc, startY: e.clientY, y: e.clientY, st0: sc.scrollTop, idx: null, raf: 0, moved: false, pending: false };
+    const others = () => this._dsRows(rowEl).filter((x) => x !== rowEl);
+    const paint = () => {
+      const shift = ds.y - ds.startY + (sc.scrollTop - ds.st0);
+      rowEl.style.transform = `translateY(${shift}px)`;
+      const list = others();
+      ds.idx = list.filter((x) => { const b = x.getBoundingClientRect(); return b.top + b.height / 2 < ds.y; }).length;
+      list.forEach((x) => x.classList.remove("dsbefore", "dsafter"));
+      if (list[ds.idx]) list[ds.idx].classList.add("dsbefore"); else list[list.length - 1]?.classList.add("dsafter");
+    };
+    const tick = () => { // 📜 am Rand automatisch mitscrollen – nur solange gezogen wird
+      ds.raf = 0;
+      const top = sc === document.scrollingElement || sc === document.documentElement ? 0 : sc.getBoundingClientRect().top;
+      const bot = sc === document.scrollingElement || sc === document.documentElement ? window.innerHeight : sc.getBoundingClientRect().bottom;
+      const edge = Math.min(90, (bot - top) / 5), v = // oben großzügig: dort sitzt oft die feste Kopfzeile von Home Assistant
+         ds.y < top + edge ? -Math.ceil((top + edge - ds.y) / 4) : ds.y > bot - edge ? Math.ceil((ds.y - (bot - edge)) / 4) : 0;
+      if (v) {
+        const before = sc.scrollTop;
+        sc.scrollTop += Math.max(-18, Math.min(18, v));
+        if (sc.scrollTop !== before) paint();
+        ds.raf = requestAnimationFrame(tick);
+      }
+    };
+    const onMove = (ev) => {
+      ds.y = ev.clientY;
+      if (!ds.moved) {
+        if (Math.abs(ds.y - ds.startY) < 4) return;
+        ds.moved = true;
+        rowEl.classList.add("dsdrag");
+        elVibrate(10);
+      }
+      paint();
+      if (!ds.raf) ds.raf = requestAnimationFrame(tick);
+    };
+    const done = (ev) => {
+      h.removeEventListener("pointermove", onMove);
+      h.removeEventListener("pointerup", done);
+      h.removeEventListener("pointercancel", done);
+      cancelAnimationFrame(ds.raf);
+      rowEl.style.transform = "";
+      rowEl.classList.remove("dsdrag");
+      const list = others();
+      list.forEach((x) => x.classList.remove("dsbefore", "dsafter"));
+      this._ds = null;
+      if (ds.moved && ev.type === "pointerup" && ds.idx != null) {
+        const ids = list.map((x) => x.dataset.dsid);
+        ids.splice(ds.idx, 0, rowEl.dataset.dsid);
+        const old = this._dsRows(rowEl).map((x) => x.dataset.dsid);
+        if (ids.join("\n") !== old.join("\n")) { this._dsCommit(rowEl, ids); return; }
+      }
+      if (ds.pending) this._renderSettings();
+    };
+    h.addEventListener("pointermove", onMove);
+    h.addEventListener("pointerup", done);
+    h.addEventListener("pointercancel", done);
+  }
+  // 🔀 Neue Reihenfolge der sichtbaren Zeilen auf die ganze Liste übertragen (unsichtbare Einträge behalten ihren Platz)
+  _dsMerge(all, shown, moved) {
+    if (all.length === shown.length && shown.every((id) => all.includes(id))) return shown;
+    const at = shown.indexOf(moved), next = shown[at + 1], prev = shown[at - 1];
+    const res = all.filter((id) => id !== moved);
+    const k = next != null ? res.indexOf(next) : prev != null ? res.indexOf(prev) + 1 : -1;
+    res.splice(k < 0 ? res.length : k, 0, moved);
+    return res;
+  }
+  _dsCommit(rowEl, ids) {
+    const moved = rowEl.dataset.dsid;
+    const refocus = () => { const id = this._dsFocus; this._dsFocus = null; if (id != null) setTimeout(() => this.shadowRoot.querySelector(`[data-dsid="${CSS.escape(id)}"] .dsort`)?.focus(), 200); };
+    if (rowEl.classList.contains("catord")) { // 🗺️ eigene Kategorien-Folge eines Geschäfts
+      const sid = rowEl.dataset.store, all = this._storeCats(sid).map((c) => c.id);
+      this._ws({ type: "einkaufsliste/group/update", kind: "stores", group_id: sid, cat_order: this._dsMerge(all, ids, moved) })
+        .then(() => { this._renderSettings(); refocus(); }).catch(() => { this._toast("Das hat nicht geklappt"); this._renderSettings(); });
+      return;
+    }
+    if (rowEl.classList.contains("brrow")) { // 🏬 Filialen
+      const sid = rowEl.dataset.store, list = this._branchesCollect(sid), byId = new Map(list.map((b) => [b.id, b]));
+      const order = this._dsMerge(list.map((b) => b.id), ids, moved).map((id) => byId.get(id)).filter(Boolean);
+      this._hoursSendBranches(sid, order, true);
+      refocus();
+      return;
+    }
+    const kind = rowEl.dataset.kind; // 🏪 🗂️ 👥 👨‍🍳 Geschäfte, Kategorien, Personen, Rezeptgruppen
+    if (!kind || !Array.isArray(this._data?.[kind])) return;
+    const all = this._data[kind].map((x) => x.id);
+    this._ws({ type: "einkaufsliste/group/reorder", kind, ids: this._dsMerge(all, ids, moved) })
+      .then(() => { this._renderSettings(); refocus(); }).catch(() => { this._toast("Das hat nicht geklappt"); this._renderSettings(); });
   }
 
   _wireStepHandle(h) {
@@ -15083,16 +15210,6 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         });
         break;
       }
-      case "hours-brup": case "hours-brdown": { // 🏬 Filialen sortieren
-        const sid = this._hoursOpenFor;
-        const list = this._branchesCollect(sid);
-        const k = list.findIndex((b) => b.id === el.dataset.bid);
-        const k2 = act === "hours-brup" ? k - 1 : k + 1;
-        if (k < 0 || k2 < 0 || k2 >= list.length) break;
-        [list[k], list[k2]] = [list[k2], list[k]];
-        this._hoursSendBranches(sid, list, true);
-        break;
-      }
       case "hours-bradd": // 🏬 neue Filiale: gleich das Fenster öffnen
         this._editBranch(el.dataset.id, null);
         break;
@@ -16032,17 +16149,6 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           .then(() => { this._toast("🗂️ Kategorie angelegt"); this._renderSettings(); }).catch(() => this._toast("Das hat nicht geklappt"));
         break;
       }
-      case "catord-up":
-      case "catord-down": {
-        const ids = this._storeCats(el.dataset.store).map((c) => c.id);
-        const pos = ids.indexOf(el.dataset.cat);
-        const to = act === "catord-up" ? pos - 1 : pos + 1;
-        if (pos < 0 || to < 0 || to >= ids.length) return;
-        [ids[pos], ids[to]] = [ids[to], ids[pos]];
-        this._ws({ type: "einkaufsliste/group/update", kind: "stores", group_id: el.dataset.store, cat_order: ids })
-          .then(() => this._renderSettings()).catch(() => {});
-        break;
-      }
       case "missed-hide":
         this._ws({ type: "einkaufsliste/missed/hide", name: el.dataset.name, store_id: el.dataset.store })
           .then(() => { this._toast("✖ Ausgeblendet – kommt nur wieder, wenn es erneut fehlt"); setTimeout(() => this._renderMissed(), 150); })
@@ -16123,17 +16229,6 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         if (prev) prev.setAttribute("icon", `mdi:${el.dataset.icon}`);
         picker.hidden = true;
         if (input.dataset.field) input.dispatchEvent(new Event("change", { bubbles: true }));
-        break;
-      }
-      case "up":
-      case "down": {
-        const kind = srow.dataset.kind;
-        const ids = this._data[kind].map((x) => x.id);
-        const pos = ids.indexOf(srow.dataset.id);
-        const to = act === "up" ? pos - 1 : pos + 1;
-        if (to < 0 || to >= ids.length) return;
-        [ids[pos], ids[to]] = [ids[to], ids[pos]];
-        this._ws({ type: "einkaufsliste/group/reorder", kind, ids }).then(() => this._renderSettings()).catch(() => {});
         break;
       }
       case "group-remove": {
@@ -16899,7 +16994,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
       const own = t.value === "own";
       this._ws({ type: "einkaufsliste/group/update", kind: "stores", group_id: t.dataset.store,
         cat_order: own ? this._data.categories.map((c) => c.id) : null })
-        .then(() => { this._toast(own ? "🗺️ Jetzt mit ↑↓ so sortieren, wie der Laden aufgebaut ist" : "🗺️ Wieder wie bei allen Geschäften"); this._renderSettings(); }).catch(() => {});
+        .then(() => { this._toast(own ? "🗺️ Jetzt am ⠿ so sortieren, wie der Laden aufgebaut ist" : "🗺️ Wieder wie bei allen Geschäften"); this._renderSettings(); }).catch(() => {});
       return;
     }
     if (t.id === "logDays") {

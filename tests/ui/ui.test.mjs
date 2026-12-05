@@ -1237,6 +1237,57 @@ await p.evaluate(`${card}.shadowRoot.querySelector("#crt").scrollIntoView()`);
 if (process.env.EL_SHOT) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT });
 await p.evaluate(`${card}.shadowRoot.querySelector("#crt").remove()`);
 
+// ⠿ 2.76.31-beta.1 (#50): Sortieren per Ziehen statt ⌃⌄-Pfeilen – Kategorien-Liste, Tastatur, Kategorien-Folge, Filialen
+await p.evaluate(`(() => { const c=${card}; window.__dsKeep=c._data.categories.slice();
+  ["Obst","Gemüse","Brot","Kühlregal","Getränke","Drogerie"].forEach((n,i)=>c._data.categories.push({ id:"dc"+i, name:n, icon:"mdi:tag-outline" }));
+  window.__dsSent=[]; window.__dsWs=c._ws; c._ws=async(m)=>{ window.__dsSent.push(m); return {}; };
+  c._view="settings"; c._setSec="categories"; c._catSel=null; c._renderAll(); })()`);
+await wait(80);
+r = await p.evaluate(`(() => { const h=${card}.shadowRoot; const rows=[...h.querySelectorAll(".storelist [data-dsid]")];
+  return { rows:rows.length, handles:h.querySelectorAll(".storelist .dsort").length, arrows:h.querySelectorAll('[data-act="up"],[data-act="down"],.storelist ha-icon[icon="mdi:chevron-up"]').length,
+    ta:getComputedStyle(h.querySelector(".storelist .dsort")).touchAction, hint:[...h.querySelectorAll("p.hint")].some(x=>/^Am ⠿ ziehen = Reihenfolge der Kategorien/.test(x.textContent)) }; })()`);
+check("⠿ Kategorien: jede Zeile hat einen Griff, keine ⌃⌄-Pfeile mehr, Hinweis passt", r.rows === 7 && r.handles === 7 && r.arrows === 0 && r.ta === "none" && r.hint, JSON.stringify(r));
+const dsBox = (sel) => p.evaluate(`(() => { const el=${card}.shadowRoot.querySelector(${JSON.stringify(sel)}); el.scrollIntoView({block:"center"}); const b=el.getBoundingClientRect(); return { x:b.x+b.width/2, y:b.y+b.height/2, h:b.height }; })()`);
+{ // echtes Ziehen mit der Maus: „Sonstiges“ (oben) unter „Brot“ ziehen; während des Ziehens darf nichts neu gezeichnet werden
+  const a = await dsBox('.storelist [data-dsid] .dsort');
+  const t = await dsBox('.storelist [data-dsid="dc2"]');
+  const first = await p.evaluate(`${card}.shadowRoot.querySelector(".storelist [data-dsid]").dataset.dsid`);
+  await p.mouse.move(a.x, a.y); await p.mouse.down();
+  await p.mouse.move(a.x, a.y + 10, { steps: 3 });
+  await p.mouse.move(a.x, t.y + t.h * 0.3, { steps: 8 });
+  const mid = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const el=h.querySelector(".dsdrag"); c._renderSettings(); return { drag:!!el, still:el?.isConnected, mark:h.querySelectorAll(".dsbefore,.dsafter").length }; })()`);
+  if (process.env.EL_SHOT_DS) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT_DS });
+  await p.mouse.up(); await wait(80);
+  const sent = await p.evaluate(`window.__dsSent.splice(0)`);
+  const ids = sent.find((m) => m.type === "einkaufsliste/group/reorder")?.ids || [];
+  check("⠿ Ziehen mit der Maus: Zeile wandert mit, Einfüge-Strich, kein Neuzeichnen mittendrin", mid.drag && mid.still && mid.mark === 1, JSON.stringify(mid));
+  check("⠿ Ziehen: neue Reihenfolge geht an Home Assistant (Sonstiges hinter Brot)", sent.length === 1 && sent[0].kind === "categories" && JSON.stringify(ids) === JSON.stringify(["dc0", "dc1", "dc2", first, "dc3", "dc4", "dc5"]), JSON.stringify(sent));
+}
+{ // nur antippen (ohne Weg) = nichts passiert
+  const a = await dsBox('.storelist [data-dsid="dc3"] .dsort');
+  await p.mouse.click(a.x, a.y); await wait(50);
+  const sent = await p.evaluate(`window.__dsSent.splice(0)`);
+  check("⠿ Antippen ohne Ziehen schickt nichts", sent.length === 0, JSON.stringify(sent));
+  await p.keyboard.press("ArrowUp"); await wait(80); // Tastatur: Griff hat den Fokus → ↑ = einen Platz nach oben
+  const k = await p.evaluate(`window.__dsSent.splice(0)`);
+  const ids = k[0]?.ids || [];
+  check("⠿ Tastatur: ↑ schiebt Brot→Kühlregal um einen Platz", k.length === 1 && ids.indexOf("dc3") === ids.indexOf("dc2") - 1, JSON.stringify(k));
+}
+r = await p.evaluate(`(async () => { const c=${card}; const h=c.shadowRoot; const st=c._data.stores[0]; const keep={...st};
+  st.cat_order=c._data.categories.map(x=>x.id); const d=document.createElement("div"); d.id="dsco"; h.querySelector("ha-card").append(d); d.innerHTML=c._catOrderHtml(st);
+  const hs=d.querySelectorAll(".catord .dsort").length, ar=d.querySelectorAll('[data-act^="catord-"]').length;
+  const g=d.querySelectorAll(".catord .dsort")[1]; g.focus(); g.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true,composed:true})); await new Promise(r=>setTimeout(r,30));
+  const m=window.__dsSent.splice(0)[0]; d.remove();
+  st.branches=[{id:"b1",name:"Nord"},{id:"b2",name:"Süd"},{id:"b3",name:"West"}]; c._hoursOpenFor=st.id; const e=document.createElement("div"); h.querySelector("ha-card").append(e); e.innerHTML=c._hoursEditHtml(st);
+  const bh=e.querySelectorAll(".brrow .dsort").length, bar=e.querySelectorAll('[data-act^="hours-br"][data-act$="up"],[data-act="hours-brdown"]').length;
+  const b3=e.querySelector('.brrow[data-dsid="b3"] .dsort'); b3.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true,composed:true})); await new Promise(r=>setTimeout(r,30));
+  const bm=window.__dsSent.splice(0)[0]; e.remove(); c._hoursOpenFor=null; Object.keys(st).forEach(k=>delete st[k]); Object.assign(st,keep);
+  return { hs, ar, order:m?.cat_order?.slice(0,2), kind:m?.kind, bh, bar, br:(bm?.branches||[]).map(b=>b.id) }; })()`);
+const co = await p.evaluate(`${card}._data.categories.slice(0,2).map(x=>x.id).reverse()`);
+check("⠿ Kategorien-Folge eines Geschäfts: Griff statt Pfeile, ↑ speichert cat_order", r.hs === 7 && r.ar === 0 && r.kind === "stores" && JSON.stringify(r.order) === JSON.stringify(co), JSON.stringify(r));
+check("⠿ Filialen: Griff statt Pfeile, ↑ speichert neue Reihenfolge", r.bh === 3 && r.bar === 0 && JSON.stringify(r.br) === JSON.stringify(["b1", "b3", "b2"]), JSON.stringify(r));
+await p.evaluate(`(() => { const c=${card}; c._ws=window.__dsWs; c._data.categories.splice(0, c._data.categories.length, ...window.__dsKeep); c._setSec=null; c._view="list"; c._renderAll(); })()`);
+
 check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
 await b.close(); srv.close();
 if (fails) { console.log(`\n${fails} Prüfung(en) fehlgeschlagen`); process.exit(1); }
