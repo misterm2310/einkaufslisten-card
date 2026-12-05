@@ -1237,7 +1237,7 @@ await p.evaluate(`${card}.shadowRoot.querySelector("#crt").scrollIntoView()`);
 if (process.env.EL_SHOT) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT });
 await p.evaluate(`${card}.shadowRoot.querySelector("#crt").remove()`);
 
-// ⠿ 2.76.31-beta.1 (#50): Sortieren per Ziehen statt ⌃⌄-Pfeilen – Kategorien-Liste, Tastatur, Kategorien-Folge, Filialen
+// ⠿ 2.76.31-beta.1 (#50): Sortieren per Ziehen statt ⌃⌄-Pfeilen (beta.2: live umhängen wie Fixkosten) – Kategorien-Liste, Tastatur, Kategorien-Folge, Filialen
 await p.evaluate(`(() => { const c=${card}; window.__dsKeep=c._data.categories.slice();
   ["Obst","Gemüse","Brot","Kühlregal","Getränke","Drogerie"].forEach((n,i)=>c._data.categories.push({ id:"dc"+i, name:n, icon:"mdi:tag-outline" }));
   window.__dsSent=[]; window.__dsWs=c._ws; c._ws=async(m)=>{ window.__dsSent.push(m); return {}; };
@@ -1255,12 +1255,14 @@ const dsBox = (sel) => p.evaluate(`(() => { const el=${card}.shadowRoot.querySel
   await p.mouse.move(a.x, a.y); await p.mouse.down();
   await p.mouse.move(a.x, a.y + 10, { steps: 3 });
   await p.mouse.move(a.x, t.y + t.h * 0.3, { steps: 8 });
-  const mid = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const el=h.querySelector(".dsdrag"); c._renderSettings(); return { drag:!!el, still:el?.isConnected, mark:h.querySelectorAll(".dsbefore,.dsafter").length }; })()`);
+  const mid = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const el=h.querySelector(".dsdrag"); const order=[...h.querySelectorAll(".storelist [data-dsid]")].map(x=>x.dataset.dsid); c._renderSettings(); return { drag:!!el, still:el?.isConnected, live:order.indexOf(el?.dataset.dsid)===order.indexOf("dc2")+1, tf:el?.style.transform||"", mark:h.querySelectorAll(".dsbefore,.dsafter").length }; })()`);
   if (process.env.EL_SHOT_DS) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT_DS });
   await p.mouse.up(); await wait(80);
   const sent = await p.evaluate(`window.__dsSent.splice(0)`);
   const ids = sent.find((m) => m.type === "einkaufsliste/group/reorder")?.ids || [];
-  check("⠿ Ziehen mit der Maus: Zeile wandert mit, Einfüge-Strich, kein Neuzeichnen mittendrin", mid.drag && mid.still && mid.mark === 1, JSON.stringify(mid));
+  const after = await p.evaluate(`[...${card}.shadowRoot.querySelectorAll(".storelist [data-dsid]")].map(x=>x.dataset.dsid)`);
+  check("⠿ Ziehen mit der Maus: Zeile zieht live um (wie Fixkosten), andere rücken nach, kein Neuzeichnen mittendrin", mid.drag && mid.still && mid.live && !mid.tf && mid.mark === 0, JSON.stringify(mid));
+  check("⠿ Loslassen: neue Reihenfolge bleibt stehen, nichts springt zurück", JSON.stringify(after) === JSON.stringify(["dc0", "dc1", "dc2", first, "dc3", "dc4", "dc5"]), JSON.stringify(after));
   check("⠿ Ziehen: neue Reihenfolge geht an Home Assistant (Sonstiges hinter Brot)", sent.length === 1 && sent[0].kind === "categories" && JSON.stringify(ids) === JSON.stringify(["dc0", "dc1", "dc2", first, "dc3", "dc4", "dc5"]), JSON.stringify(sent));
 }
 { // nur antippen (ohne Weg) = nichts passiert
@@ -1271,7 +1273,7 @@ const dsBox = (sel) => p.evaluate(`(() => { const el=${card}.shadowRoot.querySel
   await p.keyboard.press("ArrowUp"); await wait(80); // Tastatur: Griff hat den Fokus → ↑ = einen Platz nach oben
   const k = await p.evaluate(`window.__dsSent.splice(0)`);
   const ids = k[0]?.ids || [];
-  check("⠿ Tastatur: ↑ schiebt Brot→Kühlregal um einen Platz", k.length === 1 && ids.indexOf("dc3") === ids.indexOf("dc2") - 1, JSON.stringify(k));
+  check("⠿ Tastatur: ↑ schiebt Kühlregal einen Platz hoch (vor das eben gezogene Sonstiges, Brot bleibt davor)", k.length === 1 && ids[2] === "dc2" && ids[3] === "dc3" && !/^dc/.test(ids[4]), JSON.stringify(k));
 }
 r = await p.evaluate(`(async () => { const c=${card}; const h=c.shadowRoot; const st=c._data.stores[0]; const keep={...st};
   st.cat_order=c._data.categories.map(x=>x.id); const d=document.createElement("div"); d.id="dsco"; h.querySelector("ha-card").append(d); d.innerHTML=c._catOrderHtml(st);

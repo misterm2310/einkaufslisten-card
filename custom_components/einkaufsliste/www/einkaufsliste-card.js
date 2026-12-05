@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.31-beta.1";
+const EL_VERSION = "2.76.31-beta.2";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.31-beta.1"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.31-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -444,6 +444,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🖐️ <b>Ziehen läuft jetzt flüssig (wie bei Fixkosten):</b> Beim Verschieben mit ⠿ zieht die Zeile sofort an ihren neuen Platz und die anderen rücken nach – kein schwebender Geist und kein blauer Strich mehr. Beim Loslassen bleibt alles stehen, gespeichert wird im Hintergrund; nichts springt mehr kurz zurück. Das Mitscrollen am Rand bleibt.",
+   "🖐️ <b>Dragging is smooth now (like Fixkosten):</b> when moving with ⠿, the row jumps to its new spot right away and the others make room – no floating ghost and no blue line anymore. When you let go everything stays put and is saved in the background; nothing jumps back for a moment. Scrolling along at the edge stays.", "beta.2"],
   ["⠿ <b>Sortieren per Ziehen statt Pfeilen (#50):</b> Geschäfte, Kategorien, Personen, Rezeptgruppen, die eigene Kategorien-Folge eines Geschäfts und die Filialen haben jetzt vorne einen Griff ⠿ – gedrückt halten und an die neue Stelle ziehen, mit Finger oder Maus. Bei langen Listen scrollt die Seite am Rand von selbst mit, daneben scrollt sie ganz normal. Die ⌃⌄-Pfeile sind weg; am PC geht es weiter per Tastatur: ⠿ antippen und ↑ ↓ drücken. Danke an hamic77 für die Idee!",
    "⠿ <b>Sort by dragging instead of arrows (#50):</b> stores, categories, people, recipe groups, a store's own category order and the branches now have a ⠿ handle at the front – hold it and drag to the new spot, with finger or mouse. In long lists the page scrolls along by itself at the edge, elsewhere it scrolls as usual. The ⌃⌄ arrows are gone; on a PC the keyboard still works: tap ⠿ and press ↑ ↓. Thanks to hamic77 for the idea!", "beta.1"],
 ];
@@ -3677,10 +3679,9 @@ button:not(.primary):not(.on):not(.lgroup):not(.main):not(.sp-main) ha-icon[icon
 /* ⠿ Sortier-Griff in den Einstellungen (Geschäfte, Kategorien, Personen, Rezeptgruppen, Kategorien-Folge, Filialen) */
 .dsort { flex:none; align-self:stretch; display:flex; align-items:center; justify-content:center; min-width:34px; border:none; background:none; color:var(--secondary-text-color); font-size:1.3em; line-height:1; padding:6px 4px; margin:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
 .dsort:focus-visible { outline:2px solid var(--primary-color); border-radius:8px; }
-.dsdrag { position:relative; z-index:3; opacity:.85; box-shadow:0 6px 16px rgba(0,0,0,.25); }
+.dsdrag { position:relative; z-index:3; background:color-mix(in srgb, var(--primary-color) 10%, var(--card-background-color, #fff)); box-shadow:0 4px 12px rgba(0,0,0,.25); }
 .dsdrag .dsort { cursor:grabbing; color:var(--primary-color); }
 .brbtnrow .dsort { margin-right:auto; } /* 🏬 Filialen: Griff links, ✏️ Bearbeiten bleibt rechts */
-.dsbefore { box-shadow:0 -3px 0 0 var(--primary-color) !important; } .dsafter { box-shadow:0 3px 0 0 var(--primary-color) !important; }
 .stbtns { display:flex; gap:6px; flex:1 1 100%; justify-content:flex-end; margin-left:0; } /* Symbole unter der Zeile, Text bekommt die volle Breite */
 .stbtns .btn { padding:6px 8px; min-height:0; font-size:.8em; }
 .stbtns .stingbtn.on { background:color-mix(in srgb, #43a047 18%, transparent); }
@@ -10521,32 +10522,34 @@ ${(() => {
     if (!rowEl || rows.length < 2) return;
     e.preventDefault(); // kein Markieren/Scrollen – den Fokus bekommt der Griff trotzdem (für ↑ ↓ am PC)
     try { h.focus({ preventScroll: true }); } catch (_) { /* egal */ }
-    try { h.setPointerCapture(e.pointerId); } catch (_) { /* geht auch ohne */ }
-    const sc = this._dsScroller(rowEl);
-    const ds = this._ds = { rowEl, h, sc, startY: e.clientY, y: e.clientY, st0: sc.scrollTop, idx: null, raf: 0, moved: false, pending: false };
-    const others = () => this._dsRows(rowEl).filter((x) => x !== rowEl);
-    const paint = () => {
-      const shift = ds.y - ds.startY + (sc.scrollTop - ds.st0);
-      rowEl.style.transform = `translateY(${shift}px)`;
-      const list = others();
-      ds.idx = list.filter((x) => { const b = x.getBoundingClientRect(); return b.top + b.height / 2 < ds.y; }).length;
-      list.forEach((x) => x.classList.remove("dsbefore", "dsafter"));
-      if (list[ds.idx]) list[ds.idx].classList.add("dsbefore"); else list[list.length - 1]?.classList.add("dsafter");
+    // 🖐️ Wie bei Fixkosten: Finger am ganzen Fenster verfolgen (kein Pointer-Capture am Griff) – so darf die Zeile beim Ziehen
+    // wirklich im DOM umziehen, ohne dass das Ziehen abreißt. Die anderen Zeilen rücken sofort nach, beim Loslassen springt nichts.
+    const sc = this._dsScroller(rowEl), pid = e.pointerId;
+    const old = rows.map((x) => x.dataset.dsid);
+    const ds = this._ds = { rowEl, h, sc, startY: e.clientY, y: e.clientY, raf: 0, moved: false, pending: false };
+    const place = () => { // Zeile an die Stelle hängen, über der gerade der Finger ist
+      const list = this._dsRows(rowEl).filter((x) => x !== rowEl);
+      if (!list.length) return;
+      const target = list.find((x) => { const b = x.getBoundingClientRect(); return ds.y < b.top + b.height / 2; });
+      if (target) { if (target !== rowEl.nextElementSibling) target.before(rowEl); }
+      else { const last = list[list.length - 1]; if (last.nextElementSibling !== rowEl) last.after(rowEl); }
     };
     const tick = () => { // 📜 am Rand automatisch mitscrollen – nur solange gezogen wird
       ds.raf = 0;
-      const top = sc === document.scrollingElement || sc === document.documentElement ? 0 : sc.getBoundingClientRect().top;
-      const bot = sc === document.scrollingElement || sc === document.documentElement ? window.innerHeight : sc.getBoundingClientRect().bottom;
+      if (this._ds !== ds) return;
+      const win = sc === document.scrollingElement || sc === document.documentElement;
+      const top = win ? 0 : sc.getBoundingClientRect().top, bot = win ? window.innerHeight : sc.getBoundingClientRect().bottom;
       const edge = Math.min(90, (bot - top) / 5), v = // oben großzügig: dort sitzt oft die feste Kopfzeile von Home Assistant
          ds.y < top + edge ? -Math.ceil((top + edge - ds.y) / 4) : ds.y > bot - edge ? Math.ceil((ds.y - (bot - edge)) / 4) : 0;
       if (v) {
         const before = sc.scrollTop;
         sc.scrollTop += Math.max(-18, Math.min(18, v));
-        if (sc.scrollTop !== before) paint();
+        if (sc.scrollTop !== before) place();
         ds.raf = requestAnimationFrame(tick);
       }
     };
     const onMove = (ev) => {
+      if (ev.pointerId !== pid) return;
       ds.y = ev.clientY;
       if (!ds.moved) {
         if (Math.abs(ds.y - ds.startY) < 4) return;
@@ -10554,30 +10557,30 @@ ${(() => {
         rowEl.classList.add("dsdrag");
         elVibrate(10);
       }
-      paint();
+      if (ev.cancelable) ev.preventDefault();
+      place();
       if (!ds.raf) ds.raf = requestAnimationFrame(tick);
     };
     const done = (ev) => {
-      h.removeEventListener("pointermove", onMove);
-      h.removeEventListener("pointerup", done);
-      h.removeEventListener("pointercancel", done);
+      if (ev.pointerId !== pid) return;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", done);
+      window.removeEventListener("pointercancel", done);
       cancelAnimationFrame(ds.raf);
-      rowEl.style.transform = "";
       rowEl.classList.remove("dsdrag");
-      const list = others();
-      list.forEach((x) => x.classList.remove("dsbefore", "dsafter"));
       this._ds = null;
-      if (ds.moved && ev.type === "pointerup" && ds.idx != null) {
-        const ids = list.map((x) => x.dataset.dsid);
-        ids.splice(ds.idx, 0, rowEl.dataset.dsid);
-        const old = this._dsRows(rowEl).map((x) => x.dataset.dsid);
-        if (ids.join("\n") !== old.join("\n")) { this._dsCommit(rowEl, ids); return; }
+      const ids = this._dsRows(rowEl).map((x) => x.dataset.dsid);
+      if (ds.moved && ids.join("\n") !== old.join("\n")) {
+        // ✅ Neue Reihenfolge bleibt einfach stehen und wird im Hintergrund gespeichert (bei Abbruch des Fingers trotzdem – sichtbar ist sie ja schon)
+        try { h.focus({ preventScroll: true }); } catch (_) { /* egal */ }
+        this._dsCommit(rowEl, ids);
+        return;
       }
       if (ds.pending) this._renderSettings();
     };
-    h.addEventListener("pointermove", onMove);
-    h.addEventListener("pointerup", done);
-    h.addEventListener("pointercancel", done);
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", done);
+    window.addEventListener("pointercancel", done);
   }
   // 🔀 Neue Reihenfolge der sichtbaren Zeilen auf die ganze Liste übertragen (unsichtbare Einträge behalten ihren Platz)
   _dsMerge(all, shown, moved) {
@@ -10592,9 +10595,12 @@ ${(() => {
     const moved = rowEl.dataset.dsid;
     const refocus = () => { const id = this._dsFocus; this._dsFocus = null; if (id != null) setTimeout(() => this.shadowRoot.querySelector(`[data-dsid="${CSS.escape(id)}"] .dsort`)?.focus(), 200); };
     if (rowEl.classList.contains("catord")) { // 🗺️ eigene Kategorien-Folge eines Geschäfts
-      const sid = rowEl.dataset.store, all = this._storeCats(sid).map((c) => c.id);
-      this._ws({ type: "einkaufsliste/group/update", kind: "stores", group_id: sid, cat_order: this._dsMerge(all, ids, moved) })
-        .then(() => { this._renderSettings(); refocus(); }).catch(() => { this._toast("Das hat nicht geklappt"); this._renderSettings(); });
+      const sid = rowEl.dataset.store, all = this._storeCats(sid).map((c) => c.id), order = this._dsMerge(all, ids, moved);
+      const st = (this._data?.stores || []).find((x) => x.id === sid);
+      const prev = st ? st.cat_order : undefined;
+      if (st) st.cat_order = order; // sofort lokal merken – so zeigt auch ein Neuzeichnen vor der Antwort schon die neue Folge
+      this._ws({ type: "einkaufsliste/group/update", kind: "stores", group_id: sid, cat_order: order })
+        .then(() => { this._renderSettings(); refocus(); }).catch(() => { if (st) st.cat_order = prev; this._toast("Das hat nicht geklappt"); this._renderSettings(); });
       return;
     }
     if (rowEl.classList.contains("brrow")) { // 🏬 Filialen
@@ -10606,9 +10612,11 @@ ${(() => {
     }
     const kind = rowEl.dataset.kind; // 🏪 🗂️ 👥 👨‍🍳 Geschäfte, Kategorien, Personen, Rezeptgruppen
     if (!kind || !Array.isArray(this._data?.[kind])) return;
-    const all = this._data[kind].map((x) => x.id);
-    this._ws({ type: "einkaufsliste/group/reorder", kind, ids: this._dsMerge(all, ids, moved) })
-      .then(() => { this._renderSettings(); refocus(); }).catch(() => { this._toast("Das hat nicht geklappt"); this._renderSettings(); });
+    const all = this._data[kind].map((x) => x.id), order = this._dsMerge(all, ids, moved);
+    const prev = this._data[kind].slice(), byId = new Map(prev.map((x) => [x.id, x]));
+    this._data[kind].splice(0, this._data[kind].length, ...order.map((id) => byId.get(id)).filter(Boolean)); // sofort lokal umsortieren (kein Zurückspringen)
+    this._ws({ type: "einkaufsliste/group/reorder", kind, ids: order })
+      .then(() => { this._renderSettings(); refocus(); }).catch(() => { this._data[kind].splice(0, this._data[kind].length, ...prev); this._toast("Das hat nicht geklappt"); this._renderSettings(); });
   }
 
   _wireStepHandle(h) {
