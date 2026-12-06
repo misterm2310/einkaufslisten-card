@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.31";
+const EL_VERSION = "2.76.32-beta.1";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.31"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.32-beta.1"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -443,7 +443,10 @@ function elVerCmp(a, b) {
 // 🧪 „Neu in dieser Beta“: immer die höchste Beta-Nummer oben – egal, ob ein Eintrag oben oder unten eingefügt wurde
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
-const EL_BETA_NEWS = [];
+const EL_BETA_NEWS = [
+  ["🔢 <b>Genauere Mengen beim Umrechnen auf Portionen:</b> Wer ein Rezept auf mehr oder weniger Portionen umrechnet, bekommt jetzt feiner gerundete Mengen – ab 100 auf 5er, erst ab 1000 auf 10er. Aus 250 g für 4 Personen werden bei 2 Portionen jetzt 125 g statt 130 g. Stück-Sachen (Eier, Dosen …) bleiben ganze Zahlen. Danke an mazel1896 für den Hinweis!",
+   "🔢 <b>More precise amounts when scaling servings:</b> when you scale a recipe up or down, amounts are now rounded more finely – from 100 to steps of 5, only from 1000 to steps of 10. 250 g for 4 people now becomes 125 g for 2 servings instead of 130 g. Countable things (eggs, cans …) stay whole numbers. Thanks to mazel1896 for the hint!", "beta.1"],
+];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
   offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
@@ -1566,7 +1569,9 @@ function scaleQty(qty, factor) {
   const whole = !unit || (canon && WHOLE_UNITS.has(canon[0]));
   const round = (v) => {
     if (whole) return Math.max(1, Math.ceil(v - 1e-9));
-    if (v >= 100) return Math.round(v / 10) * 10;
+    // 🔢 feine Rundung (mazel1896): ab 1000 auf 10er, ab 100 auf 5er (250 g → 125 g statt 130 g), ab 10 ganze Zahl
+    if (v >= 1000) return Math.round(v / 10) * 10;
+    if (v >= 100) return Math.round(v / 5) * 5;
     if (v >= 10) return Math.round(v);
     return Math.round(v * 10) / 10;
   };
@@ -1576,6 +1581,7 @@ function scaleQty(qty, factor) {
   const n = fmt(a) + (b != null && b !== a ? "-" + fmt(b) : "");
   return normQty(unit ? `${n} ${unit}` : `${n}x`); // Einzahl/Mehrzahl passt sich an (1 Dose -> 2 Dosen)
 }
+window.elScaleQty = scaleQty; // (auch für die Tests)
 
 // 👥 Personen oder 🍰 Bleche: richtige Wörter für die Anzeige
 // ⏱️ 45 Min · 1 Std 30 Min (bzw. „45 min“ / „1 h 30 min“ auf Englisch)

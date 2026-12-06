@@ -1290,6 +1290,10 @@ check("⠿ Kategorien-Folge eines Geschäfts: Griff statt Pfeile, ↑ speichert 
 check("⠿ Filialen: Griff statt Pfeile, ↑ speichert neue Reihenfolge", r.bh === 3 && r.bar === 0 && JSON.stringify(r.br) === JSON.stringify(["b1", "b3", "b2"]), JSON.stringify(r));
 await p.evaluate(`(() => { const c=${card}; c._ws=window.__dsWs; c._data.categories.splice(0, c._data.categories.length, ...window.__dsKeep); c._setSec=null; c._view="list"; c._renderAll(); })()`);
 
+// 🔢 Mengen-Rundung beim Umrechnen auf Portionen (mazel1896): ab 100 auf 5er, ab 1000 auf 10er, Stück bleibt ganz
+r = await p.evaluate(`[["250 g",0.5],["1250 g",0.5],["333 g",0.5],["40 g",0.5],["3",0.5],["2500 ml",0.5],["1 TL",0.5]].map(([q,f])=>window.elScaleQty(q,f))`);
+check("🔢 Rundung: 250 g → 125 g, 1250 g → 625 g, 333 g → 165 g, 40 g → 20 g, 3 Stück → 2x", r[0] === "125 g" && r[1] === "625 g" && r[2] === "165 g" && r[3] === "20 g" && r[4] === "2x" && r[5] === "1250 ml" && /^0[.,]5 /.test(r[6]), JSON.stringify(r));
+
 check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
 await b.close(); srv.close();
 if (fails) { console.log(`\n${fails} Prüfung(en) fehlgeschlagen`); process.exit(1); }
