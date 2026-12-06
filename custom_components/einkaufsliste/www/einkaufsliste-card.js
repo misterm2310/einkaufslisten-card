@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.31-beta.2";
+const EL_VERSION = "2.76.31";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.31-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.31"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -443,12 +443,7 @@ function elVerCmp(a, b) {
 // 🧪 „Neu in dieser Beta“: immer die höchste Beta-Nummer oben – egal, ob ein Eintrag oben oder unten eingefügt wurde
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
-const EL_BETA_NEWS = [
-  ["🖐️ <b>Ziehen läuft jetzt flüssig (wie bei Fixkosten):</b> Beim Verschieben mit ⠿ zieht die Zeile sofort an ihren neuen Platz und die anderen rücken nach – kein schwebender Geist und kein blauer Strich mehr. Beim Loslassen bleibt alles stehen, gespeichert wird im Hintergrund; nichts springt mehr kurz zurück. Das Mitscrollen am Rand bleibt.",
-   "🖐️ <b>Dragging is smooth now (like Fixkosten):</b> when moving with ⠿, the row jumps to its new spot right away and the others make room – no floating ghost and no blue line anymore. When you let go everything stays put and is saved in the background; nothing jumps back for a moment. Scrolling along at the edge stays.", "beta.2"],
-  ["⠿ <b>Sortieren per Ziehen statt Pfeilen (#50):</b> Geschäfte, Kategorien, Personen, Rezeptgruppen, die eigene Kategorien-Folge eines Geschäfts und die Filialen haben jetzt vorne einen Griff ⠿ – gedrückt halten und an die neue Stelle ziehen, mit Finger oder Maus. Bei langen Listen scrollt die Seite am Rand von selbst mit, daneben scrollt sie ganz normal. Die ⌃⌄-Pfeile sind weg; am PC geht es weiter per Tastatur: ⠿ antippen und ↑ ↓ drücken. Danke an hamic77 für die Idee!",
-   "⠿ <b>Sort by dragging instead of arrows (#50):</b> stores, categories, people, recipe groups, a store's own category order and the branches now have a ⠿ handle at the front – hold it and drag to the new spot, with finger or mouse. In long lists the page scrolls along by itself at the edge, elsewhere it scrolls as usual. The ⌃⌄ arrows are gone; on a PC the keyboard still works: tap ⠿ and press ↑ ↓. Thanks to hamic77 for the idea!", "beta.1"],
-];
+const EL_BETA_NEWS = [];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
   offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
@@ -456,6 +451,10 @@ const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-M
   listview: "#1e88e5", app: "#3949ab", theme: "#424242", pin: "#f4511e", privacy: "#455a64", news: "#fb8c00", year: "#e91e63", credits: "#ec407a", statistik: "#5e35b1", guest: "#00897b",
 }; // 🆕 „Was ist neu“ zeigt höchstens so viele Neuerungen (Punkte)
 const EL_NEWS = [
+  ["⠿ <b>Sortieren per Ziehen statt Pfeilen (#50):</b> Geschäfte, Kategorien, Personen, Rezeptgruppen, die eigene Kategorien-Folge eines Geschäfts und die Filialen haben jetzt vorne einen Griff ⠿ – gedrückt halten und an die neue Stelle ziehen, mit Finger oder Maus. Bei langen Listen scrollt die Seite am Rand von selbst mit, daneben scrollt sie ganz normal. Die ⌃⌄-Pfeile sind weg; am PC geht es weiter per Tastatur: ⠿ antippen und ↑ ↓ drücken. Danke an hamic77 für die Idee!",
+   "⠿ <b>Sort by dragging instead of arrows (#50):</b> stores, categories, people, recipe groups, a store's own category order and the branches now have a ⠿ handle at the front – hold it and drag to the new spot, with finger or mouse. In long lists the page scrolls along by itself at the edge, elsewhere it scrolls as usual. The ⌃⌄ arrows are gone; on a PC the keyboard still works: tap ⠿ and press ↑ ↓. Thanks to hamic77 for the idea!"],
+  ["🖐️ <b>Ziehen läuft jetzt flüssig (wie bei Fixkosten):</b> Beim Verschieben mit ⠿ zieht die Zeile sofort an ihren neuen Platz und die anderen rücken nach – kein schwebender Geist und kein blauer Strich mehr. Beim Loslassen bleibt alles stehen, gespeichert wird im Hintergrund; nichts springt mehr kurz zurück. Das Mitscrollen am Rand bleibt.",
+   "🖐️ <b>Dragging is smooth now (like Fixkosten):</b> when moving with ⠿, the row jumps to its new spot right away and the others make room – no floating ghost and no blue line anymore. When you let go everything stays put and is saved in the background; nothing jumps back for a moment. Scrolling along at the edge stays."],
   ["⏱️ <b>Kochmodus-Restzeit läuft am Fire TV weiter:</b> „noch X Min“ wird jetzt zusätzlich bei jedem Lebenszeichen von Home Assistant neu gerechnet – am schwachen Fire TV blieb die Zeit sonst manchmal stehen · 💤 <b>Kochmodus geht von selbst aus:</b> Steht das Rezept auf dem letzten Schritt, geht die Kochmodus-Anzeige nach 30 Minuten von allein aus – läuft noch ein Timer, erst 30 Minuten nach dessen Ende · 📥 <b>Download-Zahl in den Credits:</b> Unter 🙏 Credits steht jetzt „rund N Downloads (Stand letztes Release)“. Die Zahl schreibt GitHub beim Release in die ZIP – die Karte fragt nichts im Internet nach",
    "⏱️ <b>Cooking mode time left keeps running on Fire TV:</b> “X min left” is now also recalculated on every sign of life from Home Assistant – on the weak Fire TV the time sometimes froze · 💤 <b>Cooking mode switches itself off:</b> when the recipe is on its last step, the cooking mode display turns off by itself after 30 minutes – if a timer is still running, 30 minutes after it ends · 📥 <b>Download count in the credits:</b> under 🙏 Credits you now see “about N downloads (as of last release)”. GitHub writes the number into the ZIP at release time – the card asks nothing on the internet"],
   ["🔢 <b>Menge im Laden-Modus gut sichtbar:</b> Die Zahl (z. B. „3x“) ist jetzt so groß und fett wie der Name, schwarz auf hellblau und mit orangem Rahmen – so übersieht im Laden niemand mehr, wie viel in den Wagen soll. Die normale Liste bleibt, wie sie ist",
