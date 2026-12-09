@@ -362,8 +362,8 @@ VIEW_FONTS = ("s", "m", "l")  # 🔠 Schriftgröße: kleiner / Standard / größ
 
 def _clean_view(prefs: Any) -> dict[str, Any]:
     out: dict[str, Any] = {k: bool(v) for k, v in prefs.items() if k in VIEW_KEYS}
-    if prefs.get("font") in VIEW_FONTS and prefs["font"] != "m":
-        out["font"] = prefs["font"]
+    if prefs.get("font") in VIEW_FONTS:
+        out["font"] = prefs["font"]  # 🔠 auch „Standard“ (m) merken: „Meine Ansicht“ darf „Für alle: größer/kleiner“ überstimmen (#53)
     if prefs.get("cats") in VIEW_CATS:
         out["cats"] = prefs["cats"]  # 📂 Kategorien beim Start (auch „open“ merken: „Meine Ansicht“ darf „Für alle: zu“ überstimmen)
     return out

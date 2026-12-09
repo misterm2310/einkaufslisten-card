@@ -4238,7 +4238,7 @@ async def test_view_prefs_all_and_per_user(hass, setup, hass_ws_client, hass_adm
 
 
 async def test_view_prefs_ausblenden_und_schrift(hass, setup, hass_ws_client) -> None:
-    """👁️ Ansicht: Eingabefelder ausblenden + Schriftgröße (nur s/l gültig)."""
+    """👁️ Ansicht: Eingabefelder ausblenden + Schriftgröße (nur s/m/l gültig)."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
     await client.send_json({"id": 1, "type": "einkaufsliste/view/set", "scope": "all",

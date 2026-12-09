@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.32-beta.2";
+const EL_VERSION = "2.76.32-beta.3";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.32-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🔠 <b>Schriftgröße zurück auf Standard (#53):</b> Wer unter 👁️ Ansicht „Größer“ oder „Kleiner“ gewählt hatte, kam nicht mehr auf „Standard“ zurück – die Schrift sprang auf das, was unter ⚙️ → Listenansicht „für alle“ eingestellt ist. Jetzt bleibt „Standard“ auch wirklich Standard. Danke an If-i-should!",
+   "🔠 <b>Font size back to standard (#53):</b> if you had picked “Larger” or “Smaller” in 👁️ View, you could not get back to “Standard” – the font jumped to whatever ⚙️ → List view “for everyone” was set to. Now “Standard” really stays standard. Thanks to If-i-should!", "beta.3"],
   ["🧮 <b>Rechner kann Punkt vor Strich (#52):</b> Im Rechner wird jetzt × und ÷ vor + und − gerechnet – 2 + 3 × 8 ergibt 26 statt 40. Oben steht die ganze Rechnung, ausgerechnet wird bei „=“. Danke an If-i-should für den Hinweis!",
    "🧮 <b>Calculator knows operator precedence (#52):</b> the calculator now does × and ÷ before + and − – 2 + 3 × 8 gives 26 instead of 40. The whole calculation shows at the top, it is worked out on “=”. Thanks to If-i-should for the hint!", "beta.2"],
   ["📷 <b>Barcode-Scanner auch in der Einkauf-App (#51):</b> Ohne Scanner der Home-Assistant-App (z. B. Einkauf-App im Samsung-Browser oder Chrome) gibt es die Barcode-Knöpfe jetzt trotzdem – gescannt wird mit der Handykamera, wie bei den Kundenkarten. Geht beim Eintragen, „Mehrere scannen“, „Scannen & abhaken“ im Laden, „Barcode zuordnen“ und im Katalog. Braucht eine https-Adresse. Danke an If-i-should!",

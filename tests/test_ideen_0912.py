@@ -60,3 +60,17 @@ async def test_view_cats(hass: HomeAssistant, setup) -> None:  # noqa: F811
     assert m.view_prefs["_all"]["cats"] == "last"
     m.set_view("all", {"cats": "quatsch"})
     assert "cats" not in m.view_prefs["_all"]
+
+
+async def test_view_font_standard_bleibt(hass: HomeAssistant, setup) -> None:  # noqa: F811
+    """🔠 #53: „Standard“ (m) wird gemerkt – „Meine Ansicht: Standard“ überstimmt „Für alle: größer“."""
+    from custom_components.einkaufsliste.manager import _clean_view
+    assert _clean_view({"font": "m"}) == {"font": "m"}
+    assert _clean_view({"font": "xxl"}) == {}
+    m = mgr(hass)
+    m.set_view("all", {"font": "l"})
+    m._actor = {"who_id": "joachim"}
+    m.set_view("me", {"font": "s"})
+    assert m.set_view("me", {"font": "m"}) == {"font": "m"}
+    prefs = m.as_dict()["settings"]["view_prefs"]
+    assert prefs["_all"]["font"] == "l" and prefs["joachim"]["font"] == "m"
