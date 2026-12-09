@@ -50,6 +50,7 @@ from .const import (
     HISTORY_LIMIT,
     ERROR_LIMIT,
     OFFER_OPEN_DAYS,
+    PRICE_LIMIT,
     PURCHASE_LIMIT,
     MAX_PHOTOS,
     RECIPE_GROUPS,
@@ -355,6 +356,7 @@ VIEW_KEYS = (
     "labels",  # 🏷️ Beschriftungen unter den Icons – pro Benutzer (ohne Eintrag gilt der Schalter aus ⚙️ → Extras)
     "calm",  # 🧘 ruhiger Modus: weniger Farbe, keine Animationen – pro Benutzer (Standard aus)
 )
+VIEW_CATS = ("open", "closed", "last")  # 📂 Kategorien beim Start: alle offen / alle zu / wie zuletzt
 VIEW_FONTS = ("s", "m", "l")  # 🔠 Schriftgröße: kleiner / Standard / größer
 
 
@@ -362,6 +364,8 @@ def _clean_view(prefs: Any) -> dict[str, Any]:
     out: dict[str, Any] = {k: bool(v) for k, v in prefs.items() if k in VIEW_KEYS}
     if prefs.get("font") in VIEW_FONTS and prefs["font"] != "m":
         out["font"] = prefs["font"]
+    if prefs.get("cats") in VIEW_CATS:
+        out["cats"] = prefs["cats"]  # 📂 Kategorien beim Start (auch „open“ merken: „Meine Ansicht“ darf „Für alle: zu“ überstimmen)
     return out
 TODO_SYNC_MAX = 50  # 🔁 so viele To-do-Listen dürfen herübergeholt werden (früher 10)
 
@@ -628,6 +632,8 @@ class EinkaufslisteManager:
         self.favorites: dict[str, dict[str, Any]] = {}  # ⭐ Produkt-Schlüssel -> {"name", "note"} (Favoriten für „alle auf die Liste“)
         self.cards: list[dict[str, Any]] = []  # 💳 Kundenkarten {"id","name","code","fmt","owner","owner_name","color"} (owner = Benutzer-ID, None = für alle)
         self.cards_on: bool = False  # 💳 Kundenkarten-Funktion an/aus (standardmäßig aus) – gilt für alle
+        self.prices_on: bool = False  # 💶 Preis-Verlauf an/aus (standardmäßig aus) – gilt für alle
+        self.prices: dict[str, list[dict[str, Any]]] = {}  # 💶 Produkt-Schlüssel -> [{"id","t","s","a","w"}] bezahlte Preise (älteste zuerst)
         self.cat_words: dict[str, dict[str, int]] = {}  # 🧠 Kategorie lernt mit: Wortteil (klein) -> {Kategorie-ID: wie oft dorthin verschoben}
         self.typos: dict[str, dict[str, Any]] = {}  # 🧠 Tippfehler (klein) -> {"right": Name, "n": wie oft korrigiert}
         self._repair_cache: dict[str, Any] = {}  # 🩺 zuletzt gesetzte Reparatur-Hinweise (nur im Speicher)
@@ -874,6 +880,12 @@ class EinkaufslisteManager:
         self.favorites = data.get("favorites", {})
         self.cards = data.get("cards", [])
         self.cards_on = bool(data.get("cards_on", False))
+        self.prices_on = bool(data.get("prices_on", False))
+        raw_prices = data.get("prices")
+        self.prices = {
+            str(k): [e for e in v if isinstance(e, dict) and isinstance(e.get("a"), (int, float))][-PRICE_LIMIT:]
+            for k, v in raw_prices.items() if isinstance(v, list)
+        } if isinstance(raw_prices, dict) else {}
         self.own_notes = data.get("own_notes", {})  # ✏️ Eigene Notiz pro Produkt (Name + Notiz)
         self.catalog_extra = data.get("catalog_extra", {})
         self._migrate_own_notes()
@@ -998,6 +1010,8 @@ class EinkaufslisteManager:
             "favorites": self.favorites,
             "cards": self.cards,
             "cards_on": self.cards_on,
+            "prices_on": self.prices_on,
+            "prices": self.prices,
             "own_notes": self.own_notes,
             "catalog_extra": self.catalog_extra,
             "typos": self.typos,
@@ -1109,6 +1123,7 @@ class EinkaufslisteManager:
             "seen": self.seen,
             "own_notes": self.own_notes,
             "favorites": sorted(self.favorites),  # ⭐ Produkt-Schlüssel (Name|Notiz, klein)
+            "prices": self.prices if self.prices_on else {},  # 💶 Preis-Verlauf (nur wenn eingeschaltet)
             # 📦 ganzer Katalog (kompakt) – damit die Vorschläge beim Eintippen JEDES Produkt kennen, auch Varianten ohne Verlauf
             "catalog": [{"name": p["name"], "note": p["note"], "own_note": p["own_note"],
                          "store_id": p["store_id"], "category_id": p["category_id"]} for p in self.products()],
@@ -1142,6 +1157,7 @@ class EinkaufslisteManager:
                 "basics_on": self.basics_on,
                 "privacy": self.privacy,
                 "cards_on": self.cards_on,
+                "prices_on": self.prices_on,
                 "spend": self.spend,
                 "spend_auto": self.spend_auto,
                 "year_on": self.year_on,
@@ -1965,6 +1981,57 @@ class EinkaufslisteManager:
     def remove_card(self, card_id: str, user_id: str | None) -> None:
         card = self._card_mine(card_id, user_id)
         self.cards.remove(card)
+        self._changed()
+
+    # ------------------------------------------------------------------ 💶 Preis-Verlauf
+    def set_prices_on(self, on: bool) -> None:
+        """💶 Preis-Verlauf für alle an- oder ausschalten (gemerkte Preise bleiben erhalten)."""
+        self.prices_on = bool(on)
+        self._changed()
+
+    def add_price(self, name: str, note: str | None, store_id: str | None, amount: Any, at: str | None = None) -> dict[str, Any]:
+        """💶 Bezahlten Preis merken – hängt an Produkt (Name + Notiz) und Geschäft, nicht am Listeneintrag.
+
+        at = wann (z. B. aus der Offline-App nachgeschickt); sonst jetzt. Höchstens PRICE_LIMIT Preise pro Produkt."""
+        if not self.prices_on:
+            raise ValueError("Der Preis-Verlauf ist ausgeschaltet (⚙️ → Extras).")
+        key = product_key(name, note)
+        if not key.strip("|"):
+            raise ValueError("Zu welchem Artikel gehört der Preis?")
+        try:
+            value = round(_money_value(amount), 2)
+        except (TypeError, ValueError) as err:
+            raise ValueError("Der Preis ist keine Zahl – z. B. 1,29.") from err
+        if not 0 < value <= 10000:
+            raise ValueError("Der Preis muss größer als 0 sein.")
+        store = self.store_by_id(store_id) if store_id else None
+        now = dt_util.now()
+        when = now
+        if at:
+            parsed = dt_util.parse_datetime(str(at))
+            if parsed is not None:
+                parsed = dt_util.as_local(parsed if parsed.tzinfo else parsed.replace(tzinfo=now.tzinfo))
+                if now - timedelta(days=60) <= parsed <= now + timedelta(minutes=5):
+                    when = min(parsed, now)
+        entry = {"id": _new_id(), "t": when.isoformat(), "s": store["id"] if store else None, "a": value, "w": self._actor.get("who")}
+        lst = self.prices.setdefault(key, [])
+        lst.append(entry)
+        lst.sort(key=lambda e: e.get("t", ""))
+        if len(lst) > PRICE_LIMIT:
+            del lst[:-PRICE_LIMIT]
+        self._changed()
+        return {"key": key, **entry}
+
+    def remove_price(self, key: str, price_id: str) -> None:
+        """💶 Einen gemerkten Preis löschen (z. B. vertippt)."""
+        lst = self.prices.get(key) or []
+        keep = [e for e in lst if e.get("id") != price_id]
+        if len(keep) == len(lst):
+            raise ValueError("Diesen Preis gibt es nicht (mehr).")
+        if keep:
+            self.prices[key] = keep
+        else:
+            self.prices.pop(key, None)
         self._changed()
 
     # ------------------------------------------------------------------ 🧾 Einkaufs-Protokoll

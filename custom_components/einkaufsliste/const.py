@@ -104,6 +104,7 @@ CATEGORY_COLORS = [
 HISTORY_LIMIT = 400
 ERROR_LIMIT = 60  # 🐞 so viele Fehlermeldungen merkt sich das Fehler-Protokoll höchstens
 OFFER_OPEN_DAYS = 14  # 🏷️ Angebote ohne Enddatum gelten nach so vielen Tagen (ab Übernahme) als abgelaufen
+PRICE_LIMIT = 30  # 💶 so viele bezahlte Preise merkt sich der Preis-Verlauf pro Produkt
 PURCHASE_LIMIT = 20000  # 🧾 so viele Einkäufe merkt sich das Protokoll höchstens
 
 # 📋 Verlauf: wie lange er aufgehoben wird (Tage) und wie viele Einträge höchstens

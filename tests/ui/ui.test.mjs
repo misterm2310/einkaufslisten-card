@@ -1294,7 +1294,66 @@ await p.evaluate(`(() => { const c=${card}; c._ws=window.__dsWs; c._data.categor
 r = await p.evaluate(`[["250 g",0.5],["1250 g",0.5],["333 g",0.5],["40 g",0.5],["3",0.5],["2500 ml",0.5],["1 TL",0.5]].map(([q,f])=>window.elScaleQty(q,f))`);
 check("🔢 Rundung: 250 g → 125 g, 1250 g → 625 g, 333 g → 165 g, 40 g → 20 g, 3 Stück → 2x", r[0] === "125 g" && r[1] === "625 g" && r[2] === "165 g" && r[3] === "20 g" && r[4] === "2x" && r[5] === "1250 ml" && /^0[.,]5 /.test(r[6]), JSON.stringify(r));
 
+// 🧮 Rechner: Punkt vor Strich (#52)
+r = await p.evaluate(`[window.elCalcEval([2,"+",3,"×",8]), window.elCalcEval([10,"−",4,"÷",2]), window.elCalcEval([2,"×",3,"+",4,"×",5]), window.elCalcEval([1,"÷",0]), window.elCalcEval([0.1,"+",0.2])]`);
+check("🧮 Punkt vor Strich: 2+3×8=26, 10−4÷2=8, 2×3+4×5=26, ÷0=Fehler, 0,1+0,2=0,3", r[0] === 26 && r[1] === 8 && r[2] === 26 && Number.isNaN(r[3]) && r[4] === 0.3, JSON.stringify(r));
+r = await p.evaluate(`(() => { const c=${card}; c._openCalc(); const h=c.shadowRoot; const seq=(k)=>k.split(" ").forEach((x)=>c._calcPress(x));
+  seq("2 + 3 × 8"); const expr=h.querySelector(".cexpr").textContent; seq("="); const a=h.querySelector(".cnum").textContent;
+  seq("C 5 + × 2 ="); const b=h.querySelector(".cnum").textContent; seq("C 9 ÷ 0 ="); const e=h.querySelector(".cnum").textContent; c._pageBack(); return { expr, a, b, e }; })()`);
+check("🧮 Rechner-Tasten: 2 + 3 × 8 = 26, Zeichen tauschen (5 + × 2 = 10), ÷ 0 = Fehler", r.expr === "2 + 3 ×" && r.a === "26" && r.b === "10" && r.e === "Fehler", JSON.stringify(r));
+
+// 📂 Kategorien beim Start: alle offen / alle zu / wie zuletzt
+const cats = (mode) => p.evaluate(`(() => { const c=${card}; c._data.settings.view_prefs = ${JSON.stringify(mode ? { _all: { cats: "MODE" } } : {})}; ${mode ? `c._data.settings.view_prefs._all.cats=${JSON.stringify(mode)};` : ""} c._catMode=null; c._tab="all"; c._renderAll();
+  const hs=[...c.shadowRoot.querySelectorAll("#list .cathead")]; return { n:hs.length, closed:hs.filter(h=>h.classList.contains("closed")).length, items:c.shadowRoot.querySelectorAll("#list .item").length }; })()`);
+r = await cats(null);
+check("📂 Standard: alle Kategorien offen", r.n > 0 && r.closed === 0 && r.items > 0, JSON.stringify(r));
+r = await cats("closed");
+check("📂 „Alle zu“: alle Kategorien starten zu", r.n > 0 && r.closed === r.n && r.items === 0, JSON.stringify(r));
+r = await p.evaluate(`(() => { const c=${card}; localStorage.removeItem("einkaufsliste_closed_cats"); c._data.settings.view_prefs={_all:{cats:"last"}}; c._catMode=null; c._renderAll();
+  const h=c.shadowRoot.querySelector("#list .cathead"); h.click(); const saved=localStorage.getItem("einkaufsliste_closed_cats");
+  c._catMode=null; c._renderAll(); const after=c.shadowRoot.querySelector("#list .cathead").classList.contains("closed");
+  c.shadowRoot.querySelector("#list .cathead").click(); const saved2=localStorage.getItem("einkaufsliste_closed_cats"); c._data.settings.view_prefs={}; c._catMode=null; c._renderAll(); return { saved, after, saved2 }; })()`);
+check("📂 „Wie zuletzt“: Zuklappen wird im Gerät gemerkt und nach dem Neuladen wiederhergestellt", r.saved && JSON.parse(r.saved).length === 1 && r.after === true && r.saved2 === "[]", JSON.stringify(r));
+r = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const d=document.createElement("div"); h.querySelector("ha-card").append(d); d.innerHTML=c._viewHtml(false);
+  const b=[...d.querySelectorAll('[data-act="view-cats"]')].map(x=>x.dataset.mode+":"+x.getAttribute("aria-pressed")); d.remove(); return b; })()`);
+check("📂 Auswahl in ⚙️ → Listenansicht: drei Knöpfe, „Alle offen“ gewählt", JSON.stringify(r) === JSON.stringify(["open:true", "closed:false", "last:false"]), JSON.stringify(r));
+
+// 💶 Preis-Verlauf: aus = unsichtbar, an = Preisfeld beim Abhaken, letzter Preis am Artikel, Verlauf-Seite
+r = await p.evaluate(`(async () => { const c=${card}; const h=c.shadowRoot; const d=c._data; const aldi=d.stores[1].id;
+  d.prices={ milch:[{id:"p1",t:new Date(Date.now()-9*86400000).toISOString(),s:aldi,a:1.19,w:"Marco"},{id:"p2",t:new Date(Date.now()-86400000).toISOString(),s:aldi,a:1.29,w:"Marco"}] };
+  d.settings.prices_on=false; c._renderAll(); const offChip=h.querySelectorAll(".pricechip").length;
+  d.settings.prices_on=true; c._renderAll(); const chip=h.querySelector(".pricechip")?.textContent;
+  const old=c._ws; const sent=[]; c._ws=async(m)=>{ sent.push(m); return {}; };
+  const brot=d.items.find(i=>i.name==="Brot"); c._toggle(brot.id); await new Promise(r=>setTimeout(r,50));
+  const bar=h.querySelector("#priceBar"); const shown=!bar.hidden && /Brot/.test(bar.textContent);
+  h.querySelector("#priceIn").value="2,49"; c._priceSave(); await new Promise(r=>setTimeout(r,50));
+  const pa=sent.find(m=>m.type==="einkaufsliste/price/add"); const hidden=bar.hidden;
+  brot.checked=false; c._toggle(brot.id); await new Promise(r=>setTimeout(r,50)); const again=!bar.hidden; h.querySelector('[data-act="price-skip"]').click(); const skipped=bar.hidden;
+  c._openPrices("Milch", null, aldi); await new Promise(r=>setTimeout(r,50));
+  const rows=h.querySelectorAll(".pagehost .prrow").length, up=h.querySelector(".pagehost .prrow .up")?.textContent, title=h.querySelector(".pagehost h3")?.textContent;
+  c._pageBack(); brot.checked=false; d.settings.prices_on=false; c._toggle(brot.id); await new Promise(r=>setTimeout(r,50)); const offBar=bar.hidden;
+  brot.checked=false; c._ws=old; c._renderAll();
+  return { offChip, chip, shown, pa, hidden, again, skipped, rows, up, title, offBar }; })()`);
+check("💶 Preis-Verlauf aus: nichts zu sehen (kein 💶, kein Preisfeld)", r.offChip === 0 && r.offBar === true, JSON.stringify(r));
+check("💶 Am Artikel steht der zuletzt bezahlte Preis", /💶 1,29/.test(r.chip || ""), r.chip);
+check("💶 Abhaken zeigt das Preisfeld, OK schickt price/add mit Geschäft", r.shown && r.hidden && r.pa?.amount === "2.49" && r.pa?.name === "Brot" && !!r.pa?.store_id && !!r.pa?.at, JSON.stringify(r.pa));
+check("💶 ✕ überspringt", r.again && r.skipped, JSON.stringify(r));
+check("💶 Verlauf-Seite: zwei Preise, ▲ 0,10 zum letzten Mal", r.rows === 2 && /0,10/.test(r.up || "") && /Preis-Verlauf: Milch/.test(r.title || ""), JSON.stringify(r));
+
 check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
+// 📷 Barcode-Knöpfe ohne HA-App-Scanner: auf dem Handy (Kamera im Browser) da, am PC nicht (#51)
+{
+  const pc = await p.evaluate(`(() => { const c=${card}; return { can:c._canScan(), app:c._hasAppScanner(), hidden:c.shadowRoot.querySelector("#btnScan").hidden }; })()`);
+  check("📷 PC ohne App-Scanner: kein Scan-Knopf", pc.can === false && pc.hidden === true, JSON.stringify(pc));
+  const ctx = await b.newContext({ viewport: { width: 412, height: 800 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36" });
+  const m = await ctx.newPage();
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  const ph = await m.evaluate(`(() => { const c=document.querySelector('#c1'); c._renderAll(); return { can:c._canScan(), hidden:c.shadowRoot.querySelector("#btnScan").hidden, nb:c.shadowRoot.querySelector("#btnNewBarcode")?.hidden }; })()`);
+  check("📷 Handy-Browser ohne App-Scanner: Scan-Knopf da (Kamera)", ph.can === true && ph.hidden === false && ph.nb === false, JSON.stringify(ph));
+  check("📷 Handy: keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
 await b.close(); srv.close();
 if (fails) { console.log(`\n${fails} Prüfung(en) fehlgeschlagen`); process.exit(1); }
 console.log("\nAlles ok 🎉");

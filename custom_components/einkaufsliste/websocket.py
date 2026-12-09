@@ -122,6 +122,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_favorites_add,
         ws_privacy_set,
         ws_spend_set,
+        ws_prices_enable,
+        ws_price_add,
+        ws_price_remove,
         ws_auto_shop_set,
         ws_geo_radius_set,
         ws_spend_auto_set,
@@ -1047,6 +1050,37 @@ def ws_cook_clear(hass, connection, msg):
 def ws_mascot(hass, connection, msg):
     """🛒😊 Maskottchen für alle an/aus."""
     _run(hass, connection, msg, lambda m: m.set_mascot(msg["on"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "einkaufsliste/prices/enable", vol.Required("on"): bool})
+@callback
+def ws_prices_enable(hass, connection, msg):
+    """💶 Preis-Verlauf für alle an/aus."""
+    _run(hass, connection, msg, lambda m: m.set_prices_on(msg["on"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsliste/price/add",
+        vol.Required("name"): str,
+        vol.Optional("note"): vol.Any(None, str),
+        vol.Optional("store_id"): vol.Any(None, str),
+        vol.Required("amount"): vol.Any(str, int, float),
+        vol.Optional("at"): vol.Any(None, str),
+        vol.Optional("via"): vol.In(VIA),
+    }
+)
+@callback
+def ws_price_add(hass, connection, msg):
+    """💶 Bezahlten Preis merken (beim Abhaken, auch aus der Offline-App nachgeschickt)."""
+    _run(hass, connection, msg, lambda m: m.add_price(msg["name"], msg.get("note"), msg.get("store_id"), msg["amount"], msg.get("at")))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "einkaufsliste/price/remove", vol.Required("key"): str, vol.Required("price_id"): str})
+@callback
+def ws_price_remove(hass, connection, msg):
+    """💶 Gemerkten Preis löschen."""
+    _run(hass, connection, msg, lambda m: m.remove_price(msg["key"], msg["price_id"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "einkaufsliste/spend/set", vol.Required("on"): bool})

@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.32-beta.1";
+const EL_VERSION = "2.76.32-beta.2";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.32-beta.1"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.32-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -301,6 +301,11 @@ const EL_HELP = {
   ], [
     "Its own switch plus <b>“🎉 Ask automatically”</b> (appears only when the log is on). Switching off only hides the display – the entries stay stored. Applies to all devices.",
   ]],
+  prices: ["extras", [
+    "Eigener Schalter, standardmäßig <b>aus</b> – dann ist nichts davon zu sehen. An: beim Abhaken unten ein kleines Preisfeld (✕ = überspringen), am Artikel der zuletzt bezahlte Preis (💶), ein Tipp darauf zeigt den Verlauf mit Datum pro Geschäft. Ohne Netz wird der Preis gemerkt und nachgeschickt. Ausschalten versteckt nur die Anzeige – die Preise bleiben gespeichert.",
+  ], [
+    "Its own switch, <b>off</b> by default – then none of it shows. On: when you tick an item a small price field appears at the bottom (✕ = skip), the item shows the last price paid (💶), tapping it shows the history with dates per store. Offline the price is kept and sent later. Switching off only hides it – the prices stay stored.",
+  ]],
   cards: ["extras", [
     "Der Schalter gilt für alle. Ob eine Karte „für alle“ oder „nur ich“ ist, wählst du beim Anlegen der Karte. „Meine Karten“ und „Karte ändern“ sind Seiten in der Karte: ← oben links geht zurück.",
     "<b>🏪 Karte am Geschäft:</b> Beim Bearbeiten einer Karte kannst du ein Geschäft wählen. Im Laden-Modus an diesem Geschäft steht die Karte in „Meine Karten“ ganz oben (markiert mit 📍) – alle anderen Karten bleiben darunter.",
@@ -409,7 +414,7 @@ const EL_HELP = {
 };
 const EL_HELP_GROUPS = [ // Kapitel der Einstellungs-Anleitung: [Schlüssel, Icon, Titel de, Titel en, [Zeilen], Farbe]
   ["list", "📋", "Meine Liste", "My list", ["stores", "categories", "persons", "products", "recipes"], "#43a047"],
-  ["extras", "🎛️", "Extras", "Extras", ["offers", "recalls", "timernotify", "spend", "cards", "notetpl", "aicook", "autoshop", "mascot"], "#f9a825"],
+  ["extras", "🎛️", "Extras", "Extras", ["offers", "recalls", "timernotify", "spend", "prices", "cards", "notetpl", "aicook", "autoshop", "mascot"], "#f9a825"],
   ["data", "💾", "Daten", "Data", ["transfer", "log", "statistik", "cleanup"], "#1e88e5"],
   ["health", "🩺", "Gesundheit", "Health", ["check", "errors", "stats"], "#00897b"],
   ["view", "👁️", "Ansicht", "View", ["listview", "labels", "theme"], "#1e88e5"],
@@ -444,12 +449,20 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🧮 <b>Rechner kann Punkt vor Strich (#52):</b> Im Rechner wird jetzt × und ÷ vor + und − gerechnet – 2 + 3 × 8 ergibt 26 statt 40. Oben steht die ganze Rechnung, ausgerechnet wird bei „=“. Danke an If-i-should für den Hinweis!",
+   "🧮 <b>Calculator knows operator precedence (#52):</b> the calculator now does × and ÷ before + and − – 2 + 3 × 8 gives 26 instead of 40. The whole calculation shows at the top, it is worked out on “=”. Thanks to If-i-should for the hint!", "beta.2"],
+  ["📷 <b>Barcode-Scanner auch in der Einkauf-App (#51):</b> Ohne Scanner der Home-Assistant-App (z. B. Einkauf-App im Samsung-Browser oder Chrome) gibt es die Barcode-Knöpfe jetzt trotzdem – gescannt wird mit der Handykamera, wie bei den Kundenkarten. Geht beim Eintragen, „Mehrere scannen“, „Scannen & abhaken“ im Laden, „Barcode zuordnen“ und im Katalog. Braucht eine https-Adresse. Danke an If-i-should!",
+   "📷 <b>Barcode scanner in the shopping app too (#51):</b> without the Home Assistant app's scanner (e.g. the shopping app in Samsung Internet or Chrome) the barcode buttons are there anyway now – scanning uses the phone camera, like the loyalty cards. Works when adding, “Scan several”, “Scan & tick off” in the store, “Assign barcode” and in the catalog. Needs an https address. Thanks to If-i-should!", "beta.2"],
+  ["📂 <b>Kategorien beim Start: offen, zu oder wie zuletzt (#51):</b> Unter ⚙️ → Listenansicht (oder 👁️ Ansicht ganz unten, nur für dich) gibt es „Kategorien beim Start“: alle offen (wie bisher), alle zu, oder wie zuletzt – dann merkt sich jedes Gerät, was du auf- und zugeklappt hast. Gilt in der Karte, in der Einkauf-App und im Laden-Modus. Danke an If-i-should (Joachim)!",
+   "📂 <b>Categories at start: open, closed or as last time (#51):</b> under ⚙️ → List view (or 👁️ View at the very bottom, just for you) there is “Categories at start”: all open (as before), all closed, or as last time – then each device remembers what you expanded and collapsed. Works in the card, the shopping app and store mode. Thanks to If-i-should (Joachim)!", "beta.2"],
+  ["💶 <b>Neues Extra: Preis-Verlauf (#51):</b> Unter ⚙️ → Extras → Preis-Verlauf einschalten (Standard aus – dann sieht man nichts davon). An: Beim Abhaken erscheint unten kurz ein kleines Preisfeld (✕ oder einfach weitermachen = überspringen). Am Artikel steht dann der zuletzt bezahlte Preis 💶, ein Tipp darauf zeigt den Verlauf mit Datum pro Geschäft – mit ▲▼ zum letzten Mal, Preise nachtragen oder löschen. Der Preis hängt am Produkt und Geschäft, nicht am Listeneintrag. Ohne Netz wird er gemerkt und nachgeschickt. Danke an If-i-should (Joachim)!",
+   "💶 <b>New extra: price history (#51):</b> switch it on under ⚙️ → Extras → Price history (off by default – then none of it shows). On: when you tick an item a small price field appears at the bottom for a moment (✕ or just carry on = skip). The item then shows the last price paid 💶, tapping it shows the history with dates per store – with ▲▼ compared to last time, add or delete prices. The price belongs to the product and store, not to the list entry. Offline it is kept and sent later. Thanks to If-i-should (Joachim)!", "beta.2"],
   ["🔢 <b>Genauere Mengen beim Umrechnen auf Portionen:</b> Wer ein Rezept auf mehr oder weniger Portionen umrechnet, bekommt jetzt feiner gerundete Mengen – ab 100 auf 5er, erst ab 1000 auf 10er. Aus 250 g für 4 Personen werden bei 2 Portionen jetzt 125 g statt 130 g. Stück-Sachen (Eier, Dosen …) bleiben ganze Zahlen. Danke an mazel1896 für den Hinweis!",
    "🔢 <b>More precise amounts when scaling servings:</b> when you scale a recipe up or down, amounts are now rounded more finely – from 100 to steps of 5, only from 1000 to steps of 10. 250 g for 4 people now becomes 125 g for 2 servings instead of 130 g. Countable things (eggs, cans …) stay whole numbers. Thanks to mazel1896 for the hint!", "beta.1"],
 ];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
-  offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
+  offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", prices: "#2e7d32", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
   transfer: "#1e88e5", log: "#757575", cleanup: "#8d6e63", check: "#43a047", errors: "#e53935", stats: "#00897b",
   listview: "#1e88e5", app: "#3949ab", theme: "#424242", pin: "#f4511e", privacy: "#455a64", news: "#fb8c00", year: "#e91e63", credits: "#ec407a", statistik: "#5e35b1", guest: "#00897b",
 }; // 🆕 „Was ist neu“ zeigt höchstens so viele Neuerungen (Punkte)
@@ -774,6 +787,8 @@ const VIEW_OPTS = [
 const VIEW_DEFAULT_OFF = new Set(["offer_price"]); // 👁️ diese Häkchen sind am Anfang AUS (alles andere an)
 const elViewBase = () => Object.fromEntries(VIEW_OPTS.map(([k]) => [k, !VIEW_DEFAULT_OFF.has(k)]));
 const EL_DONE_KEY = "einkaufsliste_done_open"; // ✔️ auf diesem Gerät zuletzt auf-/zugeklappt
+const EL_CATS_KEY = "einkaufsliste_closed_cats"; // 📂 „Kategorien wie zuletzt“: auf diesem Gerät zugeklappte Kategorien
+const EL_CATS_MODES = [["open", "Alle offen"], ["closed", "Alle zu"], ["last", "Wie zuletzt"]]; // 📂 Kategorien beim Start
 const VIEW_TOP_N = 26; // Einträge ab hier gehören zu „Erledigt“
 // 🎨 Schrift auf einer Farbe: dunkel auf hellen Farben (Gelb, Hellgrün), sonst weiß
 function elTextOn(hex) {
@@ -1582,6 +1597,19 @@ function scaleQty(qty, factor) {
   return normQty(unit ? `${n} ${unit}` : `${n}x`); // Einzahl/Mehrzahl passt sich an (1 Dose -> 2 Dosen)
 }
 window.elScaleQty = scaleQty; // (auch für die Tests)
+// 🧮 Rechner: Kette [Zahl, "+", Zahl, "×", Zahl …] mit Punkt vor Strich ausrechnen (NaN bei ÷ 0)
+const elCalcEval = (chain) => {
+  const t = [...chain];
+  if (typeof t[t.length - 1] === "string") t.pop();
+  const one = (a, o, b) => (o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : b === 0 ? NaN : a / b);
+  for (let i = 1; i < t.length; i += 2) { // erst × und ÷ (von links)
+    if (t[i] === "×" || t[i] === "÷") { t.splice(i - 1, 3, one(t[i - 1], t[i], t[i + 1])); i -= 2; }
+  }
+  let r = t[0];
+  for (let i = 1; i < t.length; i += 2) r = one(r, t[i], t[i + 1]); // dann + und −
+  return Number.isFinite(r) ? parseFloat(r.toPrecision(12)) : NaN;
+};
+window.elCalcEval = elCalcEval; // (auch für die Tests)
 
 // 👥 Personen oder 🍰 Bleche: richtige Wörter für die Anzeige
 // ⏱️ 45 Min · 1 Std 30 Min (bzw. „45 min“ / „1 h 30 min“ auf Englisch)
@@ -2627,6 +2655,8 @@ async function elLiveReader() {
     } catch (_) { return null; } finally { reader.reset(); }
   };
 }
+// 📷 Kann dieses Gerät selbst scannen (Kamera im Browser)? Braucht https bzw. eine sichere Seite
+const elLiveScanOk = () => !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia);
 // 📐 Kamera/Scanner als Seite in der Karte: genau so hoch wie der Bildschirm (Auslöser und Knöpfe immer sichtbar, kein Scrollen nötig)
 function elFitPage(ov) {
   if (!ov.dataset.elpage) return;
@@ -2634,8 +2664,9 @@ function elFitPage(ov) {
   Object.assign(ov.style, { height: `calc(${vh} - 170px)`, minHeight: "300px", maxHeight: "none" });
   requestAnimationFrame(() => ov.scrollIntoView?.({ block: "nearest" }));
 }
-async function elScanLive(hint) {
-  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return undefined;
+// opts.altLabel: zweiter Knopf unten (gibt {alt:true} zurück) · opts.onHit(code, format): Serien-Scan – Kamera bleibt offen, Rückgabe = Meldung im Bild
+async function elScanLive(hint, opts = {}) {
+  if (!elLiveScanOk()) return undefined;
   let stream, read;
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); } catch (_) { return undefined; }
   try { read = await elLiveReader(); } catch (_) { stream.getTracks().forEach((t) => t.stop()); return undefined; }
@@ -2652,10 +2683,12 @@ async function elScanLive(hint) {
     msg.style.cssText = "width:100%;text-align:center;padding:10px 16px;box-sizing:border-box;color:#fff;font-size:15px";
     const bar = document.createElement("div");
     bar.style.cssText = "width:100%;display:flex;justify-content:center;padding:12px 16px calc(22px + env(safe-area-inset-bottom));box-sizing:border-box";
-    const cancel = ovButton("✖ Abbrechen");
+    const cancel = ovButton(opts.onHit && !opts.altLabel ? "✔ Fertig" : "✖ Abbrechen");
+    bar.style.gap = "10px";
     bar.append(cancel);
+    if (opts.altLabel) { const alt = ovButton(opts.altLabel, true); alt.onclick = () => finish({ alt: true }); bar.append(alt); }
     ov.append(msg, video, bar);
-    let over = false, timer = null;
+    let over = false, timer = null, last = { code: null, at: 0 };
     const finish = (res) => {
       if (over) return;
       over = true;
@@ -2671,7 +2704,16 @@ async function elScanLive(hint) {
       let hit = null;
       try { hit = await read(video); } catch (_) { /* nächstes Bild */ }
       if (over) return;
-      if (hit?.rawValue) { elVibrate(40); const k = elCodeKind(hit.rawValue, "auto", hit.format); finish({ code: k.code, kind: k.kind }); return; }
+      if (hit?.rawValue && opts.onHit) { // 📦 Serie: gleiche Packung kurz ignorieren, Meldung ins Bild, weiter scannen
+        if (hit.rawValue !== last.code || Date.now() - last.at > 2500) {
+          last = { code: hit.rawValue, at: Date.now() };
+          elVibrate(60);
+          let note = null;
+          try { note = await opts.onHit(hit.rawValue, hit.format); } catch (_) { /* nächste Packung */ }
+          if (over) return;
+          if (note) msg.textContent = note;
+        }
+      } else if (hit?.rawValue) { elVibrate(40); const k = elCodeKind(hit.rawValue, "auto", hit.format); finish({ code: k.code, kind: k.kind, raw: hit.rawValue, format: hit.format }); return; }
       timer = setTimeout(tick, 120);
     };
     video.play?.().catch(() => {});
@@ -3137,6 +3179,23 @@ button { font:inherit; color:inherit; }
 .updbar { margin:0 2px 8px; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--primary-color,#03a9f4) 14%, transparent); font-size:.88em; display:flex; align-items:center; gap:8px; }
 .undobar { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:50; max-width:calc(100vw - 24px); display:flex; align-items:center; gap:12px; padding:8px 8px 8px 16px; border-radius:24px; background:#323232; color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.35); font-size:.92em; }
 .undobar[hidden] { display:none; }
+/* 💶 Preis-Verlauf: kleines Preisfeld beim Abhaken (über der Rückgängig-Leiste) */
+.pricebar { position:fixed; left:50%; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:50; max-width:calc(100vw - 24px); display:flex; align-items:center; gap:8px; padding:6px 6px 6px 14px; border-radius:24px; background:#2e7d32; color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.35); font-size:.92em; }
+.pricebar[hidden] { display:none; }
+.pricebar .pt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.pricebar input { width:5.5em; border:0; border-radius:14px; padding:7px 10px; font:inherit; text-align:right; background:#fff; color:#222; }
+.pricebar button { border:0; border-radius:16px; padding:7px 11px; background:#fff; color:#222; font:inherit; font-weight:600; cursor:pointer; white-space:nowrap; }
+.pricebar button.px { background:transparent; color:#fff; padding:7px 9px; }
+.item .meta .pricechip { border:0; font:inherit; cursor:pointer; color:var(--primary-text-color); background:color-mix(in srgb, #2e7d32 14%, transparent); border-radius:8px; padding:0 6px; }
+.prlist { display:flex; flex-direction:column; gap:10px; }
+.prstore h4 { margin:4px 0; font-size:.95em; display:flex; gap:8px; align-items:baseline; }
+.prstore h4 small { color:var(--secondary-text-color); font-weight:400; }
+.prrow { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--divider-color, #e0e0e0); }
+.prrow .pa { font-weight:600; min-width:5em; text-align:right; }
+.prrow .pd { color:var(--secondary-text-color); font-size:.85em; }
+.prrow .up { color:#e53935; } .prrow .down { color:#2e7d32; }
+.pradd { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+.pradd input { width:6em; }
 .undobar .ut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .undobar .ub { border:0; border-radius:16px; padding:7px 12px; background:#fff; color:#222; font-weight:600; cursor:pointer; font:inherit; font-weight:600; white-space:nowrap; }
 .chkitem { margin-bottom:4px; }
@@ -4796,7 +4855,7 @@ const QUEUE_TYPES = new Set(["einkaufsliste/item/toggle", "einkaufsliste/item/pa
   "einkaufsliste/item/remove", "einkaufsliste/item/move", "einkaufsliste/item/out", "einkaufsliste/item/gone", "einkaufsliste/item/pin",
   "einkaufsliste/recipe/add", "einkaufsliste/recipe/update", "einkaufsliste/recipe/rate", "einkaufsliste/recipe/remove",
   "einkaufsliste/recipe/apply", "einkaufsliste/recipe/unapply", "einkaufsliste/barcode/assign",
-  "einkaufsliste/photo/set"]); // 📸 Fotos werden vorgemerkt, wenn kein Netz da ist (siehe PHOTO_QUEUE_MAX)
+  "einkaufsliste/photo/set", "einkaufsliste/price/add"]); // 📸 Fotos werden vorgemerkt, wenn kein Netz da ist (siehe PHOTO_QUEUE_MAX)
 const PHOTO_QUEUE_MAX = 3 * 1024 * 1024; // so viele Foto-Daten (Zeichen) dürfen höchstens vorgemerkt warten
 const QUEUE_KEY = "einkaufsliste_queue";
 const elQueue = (() => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (_) { return []; } })();
@@ -4875,6 +4934,12 @@ function applyQueued(data, list, hass) {
             ...(!m.store_id && m.not_in?.length ? { not_in: m.not_in } : {}) });
         }
         if (m.barcode) rememberCode(data, m.name, m.note, m.barcode);
+        break;
+      }
+      case "einkaufsliste/price/add": { // 💶 vorgemerkten Preis schon anzeigen
+        const k = String(m.name || "").trim().toLowerCase() + (String(m.note || "").trim() ? `|${String(m.note).trim().toLowerCase()}` : "");
+        const lst = (data.prices ||= {})[k] ||= [];
+        if (!lst.some((e) => e.id === m._tmp)) lst.push({ id: m._tmp || `q${lst.length}`, t: m.at || now, s: m.store_id || null, a: Number(String(m.amount).replace(",", ".")) || 0, w: me, _queued: true });
         break;
       }
       case "einkaufsliste/item/toggle":
@@ -5251,6 +5316,7 @@ class EinkaufslisteCard extends HTMLElement {
           this._autoStore();
           this._cookResume(); // 📌 Kochmodus nach dem Neuladen wieder öffnen
           document.querySelector("[data-elcook]")?._elRefresh?.(); // 🔄 Rezept geändert? Kochmodus zieht nach
+          if (this._page?.key === "prices" && !this._page.host.querySelector("#prNew")?.value) this._pricesDraw?.(); // 💶 Preis-Verlauf offen: neue Preise zeigen
         },
         { type: "einkaufsliste/subscribe" }
       );
@@ -5296,6 +5362,7 @@ class EinkaufslisteCard extends HTMLElement {
         return Promise.reject(new Error("photo queue full"));
       }
     }
+    if (m.type === "einkaufsliste/price/add") m._tmp ||= "tmp_" + Math.random().toString(36).slice(2, 10); // 💶 für die Anzeige bis zum Nachschicken
     if (m.type === "einkaufsliste/item/add" || m.type === "einkaufsliste/recipe/add" || m.type === "einkaufsliste/recipe/apply") {
       m._tmp = "tmp_" + Math.random().toString(36).slice(2, 10);
       result = { id: m._tmp, name: m.name };
@@ -5620,6 +5687,7 @@ class EinkaufslisteCard extends HTMLElement {
         <div class="updbar" id="tipBar" hidden></div>
         <div class="wizard" id="wizard" hidden></div>
         <div class="undobar" id="undoBar" role="status" aria-live="polite" hidden></div>
+        <div class="pricebar" id="priceBar" hidden></div>
         <div id="listView">
           <div class="tabs" id="tabs"></div>
           <div class="herebar" id="hereBar" role="status" hidden></div>
@@ -6437,7 +6505,7 @@ class EinkaufslisteCard extends HTMLElement {
     const ct = this.$("inCat");
     this.$("addForm").classList.toggle("fixed", !!this._fixedStore);
     const scanBtn = this.$("btnScan");
-    scanBtn.hidden = !this._hasAppScanner();
+    scanBtn.hidden = !this._canScan();
     const nearStore = this._lastNear && this._store(this._lastNear);
     scanBtn.classList.toggle("instore", !!nearStore);
     scanBtn.title = nearStore ? `Scannen & abhaken (${nearStore.name})` : "Barcode scannen";
@@ -6748,6 +6816,8 @@ class EinkaufslisteCard extends HTMLElement {
     if (this._shopMode && !offBtn && v.photo && this._hasPhoto(this._pk(item.name, item.note))) { // 📷 Laden-Modus: Foto-Symbol steht dort, wo sonst das Angebotszeichen war (gleiche Größe)
       offBtn = `<button class="iconbtn offtag shopphoto" data-act="photo-view" data-name="${esc(this._pk(item.name, item.note))}" title="Foto ansehen"><ha-icon icon="${this._photoIcon(this._pk(item.name, item.note))}"></ha-icon></button>`;
     }
+    const lp = this._priceLast(item); // 💶 zuletzt bezahlter Preis (nur wenn der Preis-Verlauf an ist)
+    if (lp) meta.push(`<button type="button" class="pricechip" data-act="price-show" data-name="${esc(item.name)}" data-note="${esc(item.note || "")}" data-store="${esc(lp.here || "")}" title="${esc(`Zuletzt bezahlt${lp.s && this._store(lp.s) ? ` bei ${this._store(lp.s).name}` : ""} am ${fmtDay(new Date(lp.t))} – antippen für den Verlauf`)}">💶 ${elMoney(lp.a)}</button>`);
     // ✍️ Wer & wann: „✍️ Anna, Mo.“ (heute: „vor 5 Min“)
     const when = c.show_dates && v.added_at && !item.checked && !this._shopMode && item.added_at ? fmtWhen(item.added_at) : "";
     if (c.show_added_by && v.added_by && item.added_by) meta.push(`<span title="Eingetragen von"><span translate="no">✍️ ${esc(this._who(item.added_by))}</span>${when ? `, <span>${when}</span>` : ""}</span>`);
@@ -6801,7 +6871,7 @@ class EinkaufslisteCard extends HTMLElement {
         ${!item.checked && this._data.settings?.pin_on ? b("menu-pin", item.pinned ? "mdi:pin" : "mdi:pin-outline", item.pinned ? "Angepinnt ✓" : "Anpinnen", item.pinned ? "#e53935" : "") : ""}
         ${b("menu-cat", "mdi:shape-outline", "Kategorie", cat ? (cat.color || "#43a047") : "")}
         ${b("menu-photo", "mdi:camera-plus-outline", this._hasPhoto(pk) ? "Fotos" : "Foto", this._hasPhoto(pk) ? "#00897b" : "")}
-        ${this._hasAppScanner() ? b("barcode-assign", "mdi:barcode-scan", codes ? "Barcode ✓" : "Barcode", codes ? "#8e24aa" : "") : ""}
+        ${this._canScan() ? b("barcode-assign", "mdi:barcode-scan", codes ? "Barcode ✓" : "Barcode", codes ? "#8e24aa" : "") : ""}
         ${codes ? b("menu-info", "mdi:information-outline", "Infos", "#00acc1") : ""}
         ${this._offersFor(item).length ? b("menu-offers", "mdi:tag-outline", "Angebote", "#f9a825") : ""}
         ${b("menu-del", "mdi:delete-outline", "Löschen")}
@@ -7052,7 +7122,7 @@ class EinkaufslisteCard extends HTMLElement {
         <label class="full favrow" title="Mit dem ⭐-Knopf unter dem Eingabefeld kommen alle Favoriten auf einmal auf die Liste"><input type="checkbox" class="swchk" id="edFav" ${this._isFav(this._pk(item.name, item.note)) ? "checked" : ""} data-orig="${this._isFav(this._pk(item.name, item.note)) ? 1 : 0}"> ⭐ Favorit</label>
         <div class="full photorow">
           <button type="button" class="btn" data-act="photo-take" data-name="${esc(this._pk(item.name, item.note))}" ${this._photoCount(this._pk(item.name, item.note)) >= 6 ? "disabled" : ""}><ha-icon icon="mdi:camera-plus-outline"></ha-icon>${this._photoCount(this._pk(item.name, item.note)) >= 6 ? "Fotos voll (6/6)" : this._hasPhoto(this._pk(item.name, item.note)) ? "Foto dazu" : "Foto"}</button>
-          ${this._hasAppScanner() ? `<button type="button" class="btn" data-act="barcode-assign" data-id="${item.id}"><ha-icon icon="mdi:barcode-scan"></ha-icon>Barcode zuordnen</button>` : ""}
+          ${this._canScan() ? `<button type="button" class="btn" data-act="barcode-assign" data-id="${item.id}"><ha-icon icon="mdi:barcode-scan"></ha-icon>Barcode zuordnen</button>` : ""}
           ${this._hasPhoto(this._pk(item.name, item.note)) ? `<button type="button" class="btn" data-act="photo-view" data-name="${esc(this._pk(item.name, item.note))}"><ha-icon icon="mdi:image-outline"></ha-icon>Ansehen</button>` : ""}
         </div>
         <div class="btns">
@@ -7131,6 +7201,28 @@ class EinkaufslisteCard extends HTMLElement {
     </div>`;
   }
 
+  // 📂 Kategorien beim Start: "open" = alle offen (Standard) · "closed" = alle zu · "last" = wie zuletzt (dieses Gerät merkt es sich)
+  // _catFlip = Kategorien, die gerade anders stehen als der Start-Wert (bei "last": zugeklappte, gespeichert im Gerät)
+  _catSync() {
+    const mode = ["closed", "last"].includes(this._viewPrefs().cats) ? this._viewPrefs().cats : "open";
+    if (this._catMode !== mode) {
+      this._catMode = mode;
+      let saved = [];
+      if (mode === "last") { try { saved = JSON.parse(localStorage.getItem(EL_CATS_KEY) || "[]"); } catch (_) { saved = []; } }
+      this._catFlip = new Set(Array.isArray(saved) ? saved : []);
+    }
+    return mode;
+  }
+  _catClosed(key) {
+    const mode = this._catSync();
+    return mode === "closed" ? !this._catFlip.has(key) : this._catFlip.has(key);
+  }
+  _catToggle(key) {
+    const mode = this._catSync();
+    if (this._catFlip.has(key)) this._catFlip.delete(key); else this._catFlip.add(key);
+    if (mode === "last") { try { localStorage.setItem(EL_CATS_KEY, JSON.stringify([...this._catFlip])); } catch (_) { /* Speicher voll/gesperrt: egal */ } }
+  }
+
   _groupedHtml(items, row, sortFn, collapsible = false, forceOpen = false) {
     const d = this._data;
     const groups = new Map();
@@ -7144,9 +7236,9 @@ class EinkaufslisteCard extends HTMLElement {
       arr.sort(sortFn);
       const cat = this._cat(cid);
       const label = `<span class="gdot" style="--gc:${esc(cat?.color || "#9e9e9e")}"><ha-icon icon="${esc(cat?.icon || "mdi:tag-outline")}"></ha-icon></span>${esc(cat?.name || "Ohne Kategorie")}<span class="n">${arr.length}</span>`;
-      if (!collapsible) { // 📂 offene Liste: Kategorie antippen klappt sie zu/auf (Standard: alle offen, nach dem Neuladen wieder offen)
+      if (!collapsible) { // 📂 offene Liste: Kategorie antippen klappt sie zu/auf – wie sie beim Start steht, sagt ⚙️ → 👁️ Ansicht → Kategorien
         const ck = cid || "none";
-        const on = !(this._closedCats || new Set()).has(ck) || arr.some((i) => i.id === this._editing);
+        const on = !this._catClosed(ck) || arr.some((i) => i.id === this._editing);
         html.push(`<div class="group"><div class="ghead subhead cathead donehead ${on ? "" : "closed"}" role="button" tabindex="0" aria-expanded="${on}" data-act="toggle-cat" data-cat="${esc(ck)}" title="${on ? "Kategorie zuklappen" : "Kategorie aufklappen"}"><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>${label}</div>${on ? arr.map(row).join("") : ""}</div>`);
         continue;
       }
@@ -7650,12 +7742,98 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
     if (it.checked) this._readd(it, true);
   }
 
+  // 💶 Preis-Verlauf ------------------------------------------------------------
+  _pricesOf(name, note) {
+    if (!this._data?.settings?.prices_on) return [];
+    return (this._data.prices || {})[this._pk(name, note)] || [];
+  }
+  // Letzter Preis für die Anzeige am Artikel: erst beim Geschäft des Artikels / Reiters, sonst der neueste überhaupt
+  _priceLast(item) {
+    const lst = this._pricesOf(item.name, item.note);
+    if (!lst.length) return null;
+    const here = item.store_id || this._fixedStore || (this._activeTab !== "all" && this._activeTab !== "none" ? this._activeTab : null);
+    const sorted = [...lst].sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    const atHere = here ? sorted.filter((e) => e.s === here).pop() : null;
+    return { ...(atHere || sorted[sorted.length - 1]), here: here || "" };
+  }
+  _priceAsk(item, storeId) {
+    const bar = this.$("priceBar");
+    if (!bar) return;
+    clearTimeout(this._priceTimer);
+    this._priceFor = { name: item.name, note: item.note || null, store_id: storeId };
+    const last = this._priceLast({ ...item, store_id: storeId || item.store_id });
+    bar.innerHTML = `<span class="pt">💶 ${esc(elT("Preis für"))} „<span translate="no">${esc(item.name)}</span>“?</span>
+      <input id="priceIn" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(last ? elNum(last.a) : "0" + EL_DEC + "00")}" aria-label="${esc(elT("Bezahlter Preis"))}">
+      <button type="button" data-act="price-save" title="${esc(elT("Preis merken"))}">OK</button><button type="button" class="px" data-act="price-skip" title="${esc(elT("Überspringen"))}" aria-label="${esc(elT("Überspringen"))}">✕</button>`;
+    bar.hidden = false;
+    const inp = bar.querySelector("input");
+    inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); this._priceSave(); } else if (e.key === "Escape") this._priceHide(); };
+    inp.onfocus = () => clearTimeout(this._priceTimer); // beim Tippen nicht wegräumen
+    inp.onblur = () => { this._priceTimer = setTimeout(() => this._priceHide(), 6000); };
+    this._priceTimer = setTimeout(() => this._priceHide(), 9000); // nichts getan = übersprungen
+  }
+  _priceHide() {
+    clearTimeout(this._priceTimer);
+    this._priceFor = null;
+    const bar = this.$("priceBar");
+    if (bar) { bar.hidden = true; bar.innerHTML = ""; }
+  }
+  _priceSave() {
+    const f = this._priceFor, v = this.$("priceIn")?.value.trim();
+    if (!f) return;
+    if (!v) { this._priceHide(); return; }
+    const n = Number(v.replace(/[^\d,.-]/g, "").replace(",", "."));
+    if (!(n > 0 && n <= 10000)) { this._toast("💶 Bitte einen Preis wie 1,29 eintippen"); return; }
+    this._priceHide();
+    this._priceAdd(f.name, f.note, f.store_id, n).then(() => this._toast(`💶 ${elMoney(n)} gemerkt`)).catch(() => {});
+  }
+  _priceAdd(name, note, storeId, amount) {
+    return this._ws({ type: "einkaufsliste/price/add", name, note: note || null, store_id: storeId || null, amount: String(amount), at: new Date().toISOString() });
+  }
+  _openPrices(name, note, storeId) {
+    if (!this._data?.settings?.prices_on) return;
+    const key = this._pk(name, note);
+    let body = null;
+    const draw = () => {
+      if (!body?.isConnected) return;
+      const lst = [...this._pricesOf(name, note)].sort((a, b) => String(b.t).localeCompare(String(a.t)));
+      const groups = new Map();
+      for (const e of lst) { const k = e.s && this._store(e.s) ? e.s : ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+      const order = [...groups.keys()].sort((a, b) => (b === storeId) - (a === storeId));
+      const row = (e, i, arr) => {
+        const prev = arr[i + 1];
+        const diff = prev ? e.a - prev.a : 0;
+        const d = new Date(e.t);
+        return `<div class="prrow"><span class="pa">${elMoney(e.a)}</span><span class="grow pd">${isNaN(d) ? "" : `${fmtDay(d)}${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ""}`}${e.w ? ` · <span translate="no">${esc(this._who(e.w))}</span>` : ""}${e._queued ? " · ⏳" : ""}</span>${diff ? `<span class="${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${elNum(Math.abs(diff))}</span>` : ""}${e._queued ? "" : `<button type="button" class="iconbtn" data-prdel="${esc(e.id)}" title="${esc(elT("Preis löschen"))}" aria-label="${esc(elT("Preis löschen"))}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>`}</div>`;
+      };
+      const stores = this._data.stores || [];
+      body.innerHTML = `<div class="prlist">${order.map((k) => { const arr = groups.get(k); const st = k ? this._store(k) : null;
+        const min = Math.min(...arr.map((e) => e.a)), max = Math.max(...arr.map((e) => e.a));
+        return `<div class="prstore"><h4>🏪 <span translate="no">${esc(st ? st.name : elT("Ohne Geschäft"))}</span><small>${arr.length > 1 ? `${elMoney(min)} – ${elMoney(max)}` : ""}</small></h4>${arr.map(row).join("")}</div>`; }).join("")
+        || `<p class="hint">${esc(elT("Noch kein Preis gemerkt. Beim nächsten Abhaken einfach den Preis eintippen – oder hier nachtragen."))}</p>`}</div>
+        <div class="pradd"><input id="prNew" type="text" inputmode="decimal" placeholder="0${EL_DEC}00" aria-label="${esc(elT("Preis"))}"><select id="prStore" aria-label="${esc(elT("Geschäft"))}"><option value="">${esc(elT("Ohne Geschäft"))}</option>${stores.map((s) => `<option value="${esc(s.id)}" ${s.id === storeId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button type="button" class="btn primary" id="prAdd"><ha-icon icon="mdi:plus"></ha-icon>${esc(elT("Preis nachtragen"))}</button></div>
+        <p class="hint">${esc(elT("Gilt für dieses Produkt (Name + Notiz) – auch wenn es später wieder auf die Liste kommt. Höchstens 30 Preise pro Produkt."))}</p>`;
+      body.querySelector("#prAdd").onclick = () => {
+        const n = Number(String(body.querySelector("#prNew").value).replace(/[^\d,.-]/g, "").replace(",", "."));
+        if (!(n > 0 && n <= 10000)) { this._toast("💶 Bitte einen Preis wie 1,29 eintippen"); return; }
+        this._priceAdd(name, note, body.querySelector("#prStore").value || null, n).then(() => setTimeout(draw, 200)).catch(() => {});
+      };
+      body.querySelectorAll("[data-prdel]").forEach((b) => { b.onclick = () => this._ws({ type: "einkaufsliste/price/remove", key, price_id: b.dataset.prdel }).then(() => setTimeout(draw, 200)).catch(() => {}); });
+    };
+    this._openPage({ key: "prices", title: `${elT("Preis-Verlauf")}: ${name}${note ? ` · ${note}` : ""}`, icon: "mdi:cash-clock", color: SET_COLORS.prices, build: (bd) => { body = bd; draw(); } });
+    this._pricesDraw = draw; // bei neuen Daten (z. B. anderes Handy) frisch zeichnen
+  }
+
   _toggle(id, undo = false) {
     if (!id || this._pending.has(id)) return;
     const it = this._data?.items.find((i) => i.id === id);
     if (it && !it.checked) { try { elVibrate(35); } catch (_) { /* egal */ } }
     // ↩️ Versehentlich abgehakt? 3 Sekunden lang kann man es zurücknehmen (nur bei dem, der selbst abgehakt hat)
     if (it && !it.checked) this._undoShow(`„${it.name}“ abgehakt`, () => this._undoCheck(id)); else this._undoHide();
+    if (it && !it.checked && !undo && this._data?.settings?.prices_on) { // 💶 Preis-Verlauf an: kleines Preisfeld (überspringbar)
+      const ps = it.store_id || this._fixedStore || (this._activeTab !== "all" && this._activeTab !== "none" ? this._activeTab : null) || (this._lastNear && this._store(this._lastNear) ? this._lastNear : null);
+      this._priceAsk(it, ps && this._store(ps) ? ps : null);
+    } else if (it && it.checked) this._priceHide();
     this._pending.add(id);
     const rowEl = this.shadowRoot.querySelector(`.item[data-id="${id}"]`);
     // ✔️ Abhaken mit kleiner Animation: Haken wird grün, Name durchgestrichen, Zeile rutscht weg – erst danach geht es an HA
@@ -8178,6 +8356,12 @@ ${(() => {
         <div class="mascotprev">${mascotSvg("happy", null)}${mascotSvg("busy", null)}${mascotSvg("full", null)}${mascotSvg("tired", null)}${mascotSvg("sleep", null)}</div>
         <div class="mascotprev">${["spring", "summer", "autumn", "winter"].map((x) => mascotSvg("happy", x)).join("")}</div>
         <p class="hint">Der Schalter gilt für <b>alle</b> – auf allen Handys, im Dashboard und in der App.</p>` },
+      { key: "prices", icon: "mdi:cash-clock", title: "Preis-Verlauf", info: this._data.settings?.prices_on ? "an – für alle" : "aus", html: () => `
+        ${this._swHtml("prices-toggle", !!this._data.settings?.prices_on, "Preis-Verlauf")}
+        <p class="hint">Merkt sich, was du wirklich bezahlt hast – pro Artikel und Geschäft, mit Datum. So siehst du, ob die Butter teurer geworden ist. 💸</p>
+        <p class="hint">Ist es an: Beim <b>Abhaken</b> erscheint unten kurz ein kleines Preisfeld – eintippen und OK, oder einfach ✕ bzw. weitermachen (dann verschwindet es von selbst). Am Artikel steht danach der <b>zuletzt bezahlte Preis</b> (💶); ein Tipp darauf zeigt den ganzen Verlauf und du kannst Preise nachtragen oder löschen.</p>
+        <p class="hint">Der Preis hängt am Produkt (Name + Notiz) und am Geschäft – nicht am Listeneintrag. Kommt der Artikel wieder auf die Liste, ist der Preis noch da. Ohne Netz (Offline-App) wird er gemerkt und nachgeschickt.</p>
+        <p class="hint">Der Schalter gilt für alle. Aus = nichts davon ist zu sehen. Ausschalten versteckt nur die Anzeige – die Preise bleiben gespeichert.</p>` },
       { key: "cards", icon: "mdi:credit-card-outline", title: "Kundenkarten", info: this._data.settings?.cards_on ? "an – für alle" : "aus", html: () => `
         ${this._swHtml("cards-toggle", !!this._data.settings?.cards_on, "Kundenkarten anzeigen")}
         <p class="hint">Payback, Lidl Plus & Co. immer dabei: Karte einscannen (QR-Code, Aztec-Code oder Strichcode), Nummer eintippen oder die Karte fotografieren – und an der Kasse groß anzeigen, auf weißem Grund. Ein Foto hilft nur bei Karten mit festem Code (ein „Rollcode“, der ständig wechselt, geht nicht). Du entscheidest beim Anlegen, ob die Karte <b>für alle</b> oder <b>nur für dich</b> ist.</p>
@@ -8323,7 +8507,7 @@ ${(() => {
   _settingsListHtml(sections) {
     const groups = [
       ["📋 Meine Liste", ["stores", "categories", "persons", "products", "recipes"]],
-      ["🎛️ Extras", ["offers", "recalls", "timernotify", "spend", "cards", "notetpl", "aicook", "autoshop", "mascot"]],
+      ["🎛️ Extras", ["offers", "recalls", "timernotify", "spend", "prices", "cards", "notetpl", "aicook", "autoshop", "mascot"]],
       ["💾 Daten", ["transfer", "log", "statistik", "cleanup"]],
       ["🩺 Gesundheit", ["check", "errors", "stats"]],
       ["👁️ Ansicht", ["listview", "labels", "theme"]],
@@ -8332,7 +8516,7 @@ ${(() => {
     const kw = {
       stores: "laden markt zone standort icon eigenmarken", categories: "kategorie farbe reihenfolge", persons: "für wen namen familie",
       products: "katalog barcode foto löschen zusammenführen scan alt monate", recipes: "rezept gruppen kochen zutaten datei import txt csv json",
-      offers: "angebote marktguru preise plz land nachbarland österreich", timernotify: "timer kochtimer handy meldung benachrichtigung notify wecker", spend: "protokoll bon kasse kosten einkauf",
+      offers: "angebote marktguru preise plz land nachbarland österreich", timernotify: "timer kochtimer handy meldung benachrichtigung notify wecker", spend: "protokoll bon kasse kosten einkauf", prices: "preis preise verlauf bezahlt inflation teurer billiger",
       notetpl: "notiz vorlagen eigene notiz bio laktose chips", aicook: "ki kochen assistent chatgpt openai gemini ollama rezept idee",
       autoshop: "laden-modus automatisch zone", mascot: "maskottchen wagen gesicht", transfer: "import export sicherung backup mail e-mail alexa todo csv bring",
       log: "verlauf wer wann", listview: "ansicht anzeigen ausblenden einblenden menge notiz foto stern datum wer liste", cleanup: "aufräumen abhaken", check: "alles ok reparieren gesundheit ampel sensor", errors: "fehler protokoll kopieren",
@@ -8343,7 +8527,7 @@ ${(() => {
     const byKey = Object.fromEntries(sections.map((x) => [x.key, x]));
     const st = this._data?.settings || {};
     // 🎚️ Einfache An/Aus-Sachen: Schalter gleich in der Zeile (Antippen der Zeile öffnet trotzdem die Erklärung)
-    const sw = { mascot: ["mascot-toggle", !!st.mascot], cards: ["cards-toggle", !!st.cards_on], autoshop: ["autoshop-toggle", !!st.auto_shop], spend: ["spend-toggle", !!st.spend], year: ["year-toggle", st.year_on !== false], labels: ["labels-toggle", !!st.labels] };
+    const sw = { mascot: ["mascot-toggle", !!st.mascot], cards: ["cards-toggle", !!st.cards_on], autoshop: ["autoshop-toggle", !!st.auto_shop], spend: ["spend-toggle", !!st.spend], prices: ["prices-toggle", !!st.prices_on], year: ["year-toggle", st.year_on !== false], labels: ["labels-toggle", !!st.labels] };
     const isOn = { offers: !!st.offers?.enabled, aicook: !!st.ai_on, ...Object.fromEntries(Object.entries(sw).map(([k, v]) => [k, v[1]])) };
     const out = groups.map(([title, keys]) => {
       const all = keys.map((k) => byKey[k]).filter(Boolean);
@@ -8410,6 +8594,9 @@ ${(() => {
         <div class="fontrow">${[["off", "Aus"], ["low", "Schwach"], ["normal", "Normal"], ["high", "Stark"]].map(([k, t]) => `<button class="btn ${elHapticLevel() === k ? "primary" : ""}" data-act="view-haptic" data-level="${k}" aria-pressed="${elHapticLevel() === k}">${t}</button>`).join("")}</div>`) : ""}
         ${this._acc(g, "font", "mdi:format-size", "#1e88e5", "Schriftgröße", { s: "Kleiner", m: "Standard", l: "Größer" }[cur.font || "m"], `
         <div class="fontrow">${[["s", "Kleiner"], ["m", "Standard"], ["l", "Größer"]].map(([f, t]) => `<button class="btn ${(cur.font || "m") === f ? "primary" : ""}" data-act="view-font" data-scope="${scope}" data-font="${f}" aria-pressed="${(cur.font || "m") === f}">${t}</button>`).join("")}</div>`)}
+        ${this._acc(g, "cats", "mdi:folder-open-outline", "#00897b", "Kategorien beim Start", (EL_CATS_MODES.find(([k]) => k === (cur.cats || "open")) || EL_CATS_MODES[0])[1], `
+        <p class="hint">Wie die Kategorien in der Liste stehen, wenn du sie öffnest – in der Karte, in der Einkauf-App und im Laden-Modus. Antippen des Kategorie-Kopfs klappt weiter einzeln auf und zu. „Wie zuletzt“ merkt sich jedes Gerät selbst.</p>
+        <div class="fontrow">${EL_CATS_MODES.map(([k, t]) => `<button class="btn ${(cur.cats || "open") === k ? "primary" : ""}" data-act="view-cats" data-scope="${scope}" data-mode="${k}" aria-pressed="${(cur.cats || "open") === k}">${t}</button>`).join("")}</div>`)}
         ${this._acc(g, "top", "mdi:view-dashboard-outline", "#8e24aa", "Oben & beim Eintragen", cnt(top), `<p class="hint">Was du nicht brauchst, blendest du aus.</p>${top.map(row).join("")}`)}
         ${this._acc(g, "done", "mdi:check-circle-outline", "#43a047", "Erledigt", cnt(doneOpts), `<p class="hint">Der Bereich „Erledigt“ ganz unten: ganz ausblenden oder eingeklappt starten. Gilt auch in der Offline-App.</p>${doneOpts.map(row).join("")}`)}
         ${this._acc(g, "item", "mdi:eye-outline", "#fb8c00", "Beim Artikel", cnt(item), item.map(row).join(""))}
@@ -11995,7 +12182,7 @@ ${(() => {
     }
     const nb = this.$("btnNewBarcode");
     if (nb) {
-      nb.hidden = !this._hasAppScanner();
+      nb.hidden = !this._canScan();
       nb.classList.toggle("on", !!this._pendingBarcode);
       nb.classList.toggle("filled", !!this._pendingBarcode);
       nb.title = this._pendingBarcode ? "Barcode ist dabei – antippen zum Entfernen" : "Barcode zum neuen Produkt";
@@ -14221,34 +14408,36 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
 
   // 🧮 Rechner (Laden-Modus): Seite IN der Karte, ← bringt zurück an die alte Stelle der Liste
   _openCalc() {
-    let cur = "0", acc = null, op = null, fresh = false, err = false;
+    // 🧮 Punkt vor Strich (#52): Rechnung wird als Kette gemerkt (Zahl, Zeichen, Zahl …) und erst bei „=“ ausgerechnet – × ÷ vor + −
+    let cur = "0", chain = [], fresh = false, err = false;
     const num = (x) => parseFloat(String(x).replace(",", "."));
     const fmt = (x) => String(x).replace(".", ",");
-    const calc = (a, o, b) => {
-      const r = o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : b === 0 ? NaN : a / b;
-      return Number.isFinite(r) ? parseFloat(r.toPrecision(12)) : NaN;
+    let draw = () => {}; // wird beim Aufbau der Seite gesetzt
+    const press = (k) => {
+      if (err && k !== "C") { err = false; cur = "0"; chain = []; fresh = false; }
+      if (/^\d$/.test(k)) { if (fresh || cur === "0") cur = k; else if (cur.replace(/[-.]/g, "").length < 12) cur += k; fresh = false; }
+      else if (k === ",") { if (fresh) { cur = "0"; fresh = false; } if (!cur.includes(".")) cur += "."; }
+      else if (k === "C") { cur = "0"; chain = []; fresh = false; err = false; }
+      else if (k === "⌫") { if (!fresh) cur = cur.length > 1 && cur !== "-0" ? cur.slice(0, -1) : "0"; }
+      else if (k === "%") { cur = String(parseFloat((num(cur) / 100).toPrecision(12))); fresh = true; }
+      else if (k === "=") {
+        if (chain.length) { const r = elCalcEval([...chain, num(cur)]); if (Number.isNaN(r)) err = true; else cur = String(r); chain = []; fresh = true; }
+      } else { // + − × ÷: Zeichen direkt nach einem Zeichen tauscht nur das Zeichen
+        if (fresh && chain.length && typeof chain[chain.length - 1] === "string") chain[chain.length - 1] = k;
+        else chain.push(num(cur), k);
+        // Zwischenergebnis nur zeigen, wenn es Punkt vor Strich nicht verfälscht (bei + − ist alles davor fertig)
+        if (k === "+" || k === "−") { const r = elCalcEval(chain.slice(0, -1)); if (Number.isNaN(r)) { err = true; draw(); return; } cur = String(r); }
+        fresh = true;
+      }
+      draw();
     };
+    this._calcPress = press; // (auch für die Tests)
     const keys = [["C", "clr"], ["⌫", ""], ["%", ""], ["÷", "op"], ["7"], ["8"], ["9"], ["×", "op"], ["4"], ["5"], ["6"], ["−", "op"], ["1"], ["2"], ["3"], ["+", "op"], ["0"], [","], ["=", "eq"]];
     this._openPage({ key: "calc", title: "Rechner", icon: "mdi:calculator-variant-outline", color: "#00897b", build: (body) => {
       body.innerHTML = `<div class="calc"><div class="cdisp"><div class="cexpr"></div><div class="cnum"></div></div><div class="ckeys">${
         keys.map(([k, c]) => `<button type="button" data-k="${k}" class="${c}" ${k === "0" ? 'style="grid-column:span 2"' : ""} aria-label="${k}">${k}</button>`).join("")}</div></div>`;
       const exprEl = body.querySelector(".cexpr"), numEl = body.querySelector(".cnum");
-      const draw = () => { exprEl.textContent = err ? "" : acc !== null && op ? `${fmt(acc)} ${op}` : ""; numEl.textContent = err ? "Fehler" : fmt(cur); };
-      const press = (k) => {
-        if (err && k !== "C") { err = false; cur = "0"; acc = null; op = null; fresh = false; }
-        if (/^\d$/.test(k)) { if (fresh || cur === "0") cur = k; else if (cur.replace(/[-.]/g, "").length < 12) cur += k; fresh = false; }
-        else if (k === ",") { if (fresh) { cur = "0"; fresh = false; } if (!cur.includes(".")) cur += "."; }
-        else if (k === "C") { cur = "0"; acc = null; op = null; fresh = false; err = false; }
-        else if (k === "⌫") { if (!fresh) cur = cur.length > 1 && cur !== "-0" ? cur.slice(0, -1) : "0"; }
-        else if (k === "%") { cur = String(parseFloat((num(cur) / 100).toPrecision(12))); fresh = true; }
-        else if (k === "=") {
-          if (op && acc !== null) { const r = calc(acc, op, num(cur)); if (Number.isNaN(r)) err = true; else cur = String(r); acc = null; op = null; fresh = true; }
-        } else { // + − × ÷
-          if (op && acc !== null && !fresh) { const r = calc(acc, op, num(cur)); if (Number.isNaN(r)) { err = true; draw(); return; } acc = r; cur = String(r); } else acc = num(cur);
-          op = k; fresh = true;
-        }
-        draw();
-      };
+      draw = () => { exprEl.textContent = err ? "" : chain.map((x) => (typeof x === "number" ? fmt(x) : x)).join(" "); numEl.textContent = err ? "Fehler" : fmt(cur); };
       body.querySelector(".ckeys").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (b) { try { elVibrate(12); } catch (_) { /* egal */ } press(b.dataset.k); } });
       draw();
     } });
@@ -14510,6 +14699,11 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
     return Boolean(this._hass?.auth?.external?.config?.hasBarCodeScanner);
   }
 
+  // 📷 Scannen geht: Scanner der HA-App ODER eigene Kamera im Browser (Einkauf-App, Samsung-Browser … – #51)
+  _canScan() {
+    return this._hasAppScanner() || (elLiveScanOk() && !elIsPc()); // am PC (Maus, keine Handy-Kamera) bleiben die Knöpfe weg
+  }
+
   _listenToApp() {
     const ext = this._hass.auth.external;
     if (ext.__einkaufslisteTap) return;
@@ -14533,6 +14727,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
   _appScan({ title, description, altLabel, series = false, onCode, onAlt, onEnd }) {
     if (this._privacyBlock()) return;
     const ext = this._hass?.auth?.external;
+    if (!this._hasAppScanner()) return this._liveScan({ title, description, altLabel, series, onCode, onAlt, onEnd }); // 📷 kein App-Scanner: eigene Kamera
     if (!ext) return;
     this._listenToApp();
     let last = { code: null, at: 0 };
@@ -14564,6 +14759,17 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
       type: "bar_code/scan",
       payload: { title, description: description || "Halte den Strichcode der Packung in den Rahmen.", alternative_option_label: altLabel },
     });
+  }
+
+  // 📷 Gleicher Ablauf wie _appScan, aber mit der eigenen Kamera im Browser (Einkauf-App ohne HA-App-Scanner)
+  async _liveScan({ title, description, altLabel, series = false, onCode, onAlt, onEnd }) {
+    const hint = `${title ? `${elT(title)} – ` : ""}${elT(description || "Halte den Strichcode der Packung ins Bild.")}`;
+    const alt = altLabel && altLabel !== "Abbrechen" && altLabel !== "✔ Fertig" ? altLabel : null; // „Fertig/Abbrechen“ macht schon der untere Knopf
+    const r = await elScanLive(hint, { altLabel: alt, onHit: series ? (code) => onCode(code) : null });
+    if (r === undefined) { this._toast("📷 Die Kamera geht hier nicht (nur über https bzw. mit Kamera-Erlaubnis)"); return; }
+    if (r?.alt) { onAlt?.(); return; }
+    if (r?.raw && !series) { onCode(r.raw, r.format); return; }
+    onEnd?.();
   }
 
   // Alter Name bleibt für „Barcode zuordnen“
@@ -15161,6 +15367,16 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         prefs.font = el.dataset.font;
         this._ws({ type: "einkaufsliste/view/set", scope: mine ? "me" : "all", prefs })
           .then(() => setTimeout(() => { if (mine) this._renderMyView(); else this._renderSettings(); }, 150)).catch(() => {});
+        break;
+      }
+      case "view-cats": { // 📂 Kategorien beim Start: alle offen / alle zu / wie zuletzt
+        const mine = el.dataset.scope === "me";
+        const all = this._data.settings?.view_prefs || {};
+        const me = this._hass?.user?.id;
+        const prefs = { ...(mine ? (me && all[me]) || {} : all._all || {}) };
+        prefs.cats = el.dataset.mode;
+        this._ws({ type: "einkaufsliste/view/set", scope: mine ? "me" : "all", prefs })
+          .then(() => setTimeout(() => { if (mine) this._renderMyView(); else this._renderSettings(); this._renderList(); }, 150)).catch(() => {});
         break;
       }
       case "hours-toggle":
@@ -15814,8 +16030,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         break;
       case "toggle-cat": { // 📂 Kategorie in der Liste zu-/aufklappen (mehrere dürfen zu sein)
         const key = el.dataset.cat;
-        this._closedCats ||= new Set();
-        if (this._closedCats.has(key)) this._closedCats.delete(key); else this._closedCats.add(key);
+        this._catToggle(key);
         this._renderList();
         if (e.detail === 0) this.shadowRoot.querySelector(`.cathead[data-cat="${CSS.escape(key)}"]`)?.focus?.({ preventScroll: true }); // ⌨️ nur bei Tastatur (Enter) den Fokus behalten
         break;
@@ -16056,7 +16271,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         if (!p) break;
         const title = `▥ Barcode für „${p.name}“`;
         const typeIt = () => askBarcode(title, false).then((r) => { if (r) this._prodBcSave(p, r); });
-        if (this._hasAppScanner() && !this._privacyOn()) { // 📷 zuerst scannen, darunter ein Knopf zum Eintippen (bei Datenschutz an: nur Eintippen)
+        if (this._canScan() && !this._privacyOn()) { // 📷 zuerst scannen, darunter ein Knopf zum Eintippen (bei Datenschutz an: nur Eintippen)
           this._appScan({
             title, description: "Packung scannen – danach frage ich die Produkt-Datenbank.",
             altLabel: "⌨️ Von Hand eingeben",
@@ -16383,6 +16598,19 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         break;
       case "spend":
         this._showSpend();
+        break;
+      case "prices-toggle":
+        this._ws({ type: "einkaufsliste/prices/enable", on: !this._data.settings?.prices_on })
+          .then(() => setTimeout(() => { this._renderSettings(); this._renderList(); }, 150)).catch(() => {});
+        break;
+      case "price-show": // 💶 Preis-Verlauf eines Artikels
+        this._openPrices(el.dataset.name, el.dataset.note || null, el.dataset.store || null);
+        break;
+      case "price-save":
+        this._priceSave();
+        break;
+      case "price-skip":
+        this._priceHide();
         break;
       case "spend-toggle":
         this._ws({ type: "einkaufsliste/spend/set", on: !this._data.settings?.spend })
