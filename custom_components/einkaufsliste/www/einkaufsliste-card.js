@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.32-beta.3";
+const EL_VERSION = "2.76.32-beta.4";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.32-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🛒 <b>Laden-Modus: schlankeres Menü beim langen Drücken:</b> Im Laden zeigt langes Drücken auf einen Artikel jetzt nur noch das Wichtigste: Bearbeiten, Menge, Teilweise, Barcode und Foto. Verschieben, Kategorie, Anpinnen, Infos, Angebote und Löschen sind im Laden weg – alles andere geht weiter über „Bearbeiten“ oder außerhalb vom Laden-Modus.",
+   "🛒 <b>Shop mode: slimmer long-press menu:</b> in the shop, long-pressing an item now only shows the essentials: Edit, Quantity, Partly, Barcode and Photo. Move, Category, Pin, Info, Offers and Delete are gone in the shop – everything else still works via “Edit” or outside shop mode.", "beta.4"],
   ["🔠 <b>Schriftgröße zurück auf Standard (#53):</b> Wer unter 👁️ Ansicht „Größer“ oder „Kleiner“ gewählt hatte, kam nicht mehr auf „Standard“ zurück – die Schrift sprang auf das, was unter ⚙️ → Listenansicht „für alle“ eingestellt ist. Jetzt bleibt „Standard“ auch wirklich Standard. Danke an If-i-should!",
    "🔠 <b>Font size back to standard (#53):</b> if you had picked “Larger” or “Smaller” in 👁️ View, you could not get back to “Standard” – the font jumped to whatever ⚙️ → List view “for everyone” was set to. Now “Standard” really stays standard. Thanks to If-i-should!", "beta.3"],
   ["🧮 <b>Rechner kann Punkt vor Strich (#52):</b> Im Rechner wird jetzt × und ÷ vor + und − gerechnet – 2 + 3 × 8 ergibt 26 statt 40. Oben steht die ganze Rechnung, ausgerechnet wird bei „=“. Danke an If-i-should für den Hinweis!",
@@ -6864,6 +6866,17 @@ class EinkaufslisteCard extends HTMLElement {
     // 🎨 Ist etwas hinterlegt, hat der Knopf seine Farbe (Menge, Kategorie, Foto, Barcode, Infos, Angebote) – sonst bleibt er grau
     const b = (act, icon, label, color) => `<button class="menubtn${color ? " has" : ""}" data-act="${act}" data-id="${item.id}"${color ? ` style="--mc:${esc(color)}"` : ""}><ha-icon icon="${icon}"></ha-icon>${label}</button>`;
     const pk = this._pk(item.name, item.note), codes = this._barcodesOf(pk).length, cat = this._cat(item.category_id);
+    if (this._shopMode) { // 🛒 Laden-Modus: nur das, was man im Laden braucht – alles andere steckt in „Bearbeiten“
+      return `
+      <div class="menurow" data-id="${item.id}">
+        ${b("menu-edit", "mdi:pencil-outline", "Bearbeiten")}
+        ${b("menu-qty", "mdi:numeric", "Menge", item.quantity ? "#1e88e5" : "")}
+        ${this._partMax(item) ? b("menu-part", "mdi:basket-check-outline", "Teilweise", "#43a047") : ""}
+        ${this._canScan() ? b("barcode-assign", "mdi:barcode-scan", codes ? "Barcode ✓" : "Barcode", codes ? "#8e24aa" : "") : ""}
+        ${b("menu-photo", "mdi:camera-plus-outline", this._hasPhoto(pk) ? "Fotos" : "Foto", this._hasPhoto(pk) ? "#00897b" : "")}
+        <button class="iconbtn" data-act="menu-close" title="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>
+      </div>`;
+    }
     return `
       <div class="menurow" data-id="${item.id}">
         ${b("menu-edit", "mdi:pencil-outline", "Bearbeiten")}
