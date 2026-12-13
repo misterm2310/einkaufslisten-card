@@ -405,13 +405,15 @@ class KochmodusSensor(_Base):
 
 class RezepteSensor(_Base):
     """sensor.einkaufsliste_rezepte – alle Rezepte aus der Kochmütze für Home Assistant. Zustand = Anzahl,
-    Attribut „rezepte“ = alle Namen (A–Z), „diese_woche“ = die mit 📅. Damit kann z. B. eine Automation eine Auswahl
-    (input_select) mit den Rezepten füllen. Vorschläge, die noch auf ein OK warten, zählen nicht mit."""
+    Attribut „rezepte“ = alle Namen (A–Z), „diese_woche“ = die mit 📅, „gruppen“ = {Name: Gruppen-id} (z. B.
+    {"Fanta Kuchen": "kuchen"}, nur Rezepte mit Gruppe). Damit kann z. B. eine Automation eine Auswahl (input_select)
+    mit den Rezepten füllen und pro Gruppe ein passendes Emoji davorsetzen. Vorschläge, die noch auf ein OK warten,
+    zählen nicht mit."""
 
     _attr_translation_key = "rezepte"
     _attr_icon = "mdi:chef-hat"
     # 📦 Die Namenslisten nicht in die Datenbank (Verlauf) – nur die Anzahl
-    _unrecorded_attributes = frozenset({"rezepte", "diese_woche"})
+    _unrecorded_attributes = frozenset({"rezepte", "diese_woche", "gruppen"})
 
     def __init__(self, manager: EinkaufslisteManager, entry: ConfigEntry) -> None:
         super().__init__(manager, entry)
@@ -426,10 +428,21 @@ class RezepteSensor(_Base):
         }
         return sorted((n for n in names if n), key=str.casefold)
 
+    def _groups(self) -> dict[str, str]:
+        # 🏷️ Rezept-Gruppe pro Name (Gruppen-id wie „kuchen“, „fisch“ oder eine eigene); ohne Gruppe = nicht drin.
+        # Gibt es einen Namen doppelt, gewinnt das erste Rezept mit Gruppe. Ausgabe A–Z nach Name.
+        out: dict[str, str] = {}
+        for r in self._m.recipes:
+            name = str(r.get("name") or "").strip()
+            group = r.get("group")
+            if name and group and name not in out:
+                out[name] = str(group)
+        return dict(sorted(out.items(), key=lambda kv: kv[0].casefold()))
+
     @callback
     def _refresh(self) -> None:
         # ⚡ Nur neu schreiben, wenn sich an den Rezepten wirklich etwas geändert hat (nicht bei jedem Artikel)
-        snap = (tuple(self._names()), tuple(self._names(True)))
+        snap = (tuple(self._names()), tuple(self._names(True)), tuple(self._groups().items()))
         if snap != self._last:
             self._last = snap
             super()._refresh()
@@ -440,7 +453,7 @@ class RezepteSensor(_Base):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"rezepte": self._names(), "diese_woche": self._names(True)}
+        return {"rezepte": self._names(), "diese_woche": self._names(True), "gruppen": self._groups()}
 
 
 class GesundheitSensor(_Base):

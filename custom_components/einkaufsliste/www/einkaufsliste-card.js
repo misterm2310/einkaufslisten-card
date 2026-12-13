@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.32";
+const EL_VERSION = "2.76.33-beta.1";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.32"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.1"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -448,7 +448,10 @@ function elVerCmp(a, b) {
 // 🧪 „Neu in dieser Beta“: immer die höchste Beta-Nummer oben – egal, ob ein Eintrag oben oder unten eingefügt wurde
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
-const EL_BETA_NEWS = [];
+const EL_BETA_NEWS = [
+  ["🏷️ <b>Rezept-Gruppe geht jetzt mit an Home Assistant:</b> Der Sensor <code>sensor.einkaufsliste_rezepte</code> hat ein neues Attribut <code>gruppen</code> – zu jedem Rezept mit Gruppe steht dort die Gruppe aus der Kochmütze, z. B. „Fanta Kuchen: kuchen“. So kann eine Automation vor jedes Rezept ein passendes Emoji setzen (🍰 für Kuchen, 🐟 für Fisch …). Rezepte ohne Gruppe fehlen dort einfach. Landet nicht im Verlauf.",
+   "🏷️ <b>Recipe group is now sent to Home Assistant:</b> the sensor <code>sensor.einkaufsliste_rezepte</code> has a new attribute <code>gruppen</code> – for every recipe with a group it holds the group from the chef's hat, e.g. “Fanta Kuchen: kuchen”. So an automation can put a matching emoji in front of each recipe (🍰 for cakes, 🐟 for fish …). Recipes without a group are simply left out. Not stored in the history.", "beta.1"],
+];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
   offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", prices: "#2e7d32", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",

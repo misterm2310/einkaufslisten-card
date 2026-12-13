@@ -5798,6 +5798,39 @@ async def test_rezepte_sensor(hass, setup, hass_ws_client) -> None:
     assert st.state == "1" and st.attributes["rezepte"] == ["Lasagne"] and st.attributes["diese_woche"] == []
 
 
+async def test_rezepte_sensor_gruppen(hass, setup, hass_ws_client) -> None:
+    """🏷️ 2.76.33-beta.1: sensor.einkaufsliste_rezepte schickt die Rezept-Gruppe mit – Attribut „gruppen“ = {Name: Gruppen-id},
+    nur Rezepte mit Gruppe; nicht im Verlauf. Gruppe ändern schreibt den Sensor neu."""
+    client = await hass_ws_client(hass)
+    nid = 0
+
+    async def ws(**msg):
+        nonlocal nid
+        nid += 1
+        await client.send_json({"id": nid, **msg})
+        res = await client.receive_json()
+        assert res["success"] is True, res
+        return res.get("result")
+
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    assert st.attributes["gruppen"] == {}
+    from custom_components.einkaufsliste.sensor import RezepteSensor
+    assert "gruppen" in RezepteSensor._unrecorded_attributes
+    r1 = await ws(type="einkaufsliste/recipe/add", name="Fanta Kuchen", group="kuchen")
+    await ws(type="einkaufsliste/recipe/add", name="Lasagne")
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    assert st.attributes["gruppen"] == {"Fanta Kuchen": "kuchen"}
+    rid = (r1.get("recipe") or r1)["id"]
+    await ws(type="einkaufsliste/recipe/update", recipe_id=rid, group="gebaeck")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.einkaufsliste_rezepte").attributes["gruppen"] == {"Fanta Kuchen": "gebaeck"}
+    await ws(type="einkaufsliste/recipe/update", recipe_id=rid, group=None)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.einkaufsliste_rezepte").attributes["gruppen"] == {}
+
+
 # ---------------------------------------------------------------- 🆕 Beta 2.76.30-beta.10
 async def test_kochmodus_letzter_schritt_selbst_aus(hass, setup, freezer) -> None:
     """💤 Auf dem letzten Schritt geht die Kochmodus-Anzeige nach 30 Min von selbst aus – läuft ein Timer, erst 30 Min nach dessen Ende."""
