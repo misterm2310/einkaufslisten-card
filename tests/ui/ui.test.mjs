@@ -1234,7 +1234,6 @@ r = await p.evaluate(`(async () => { const c=${card}; const d=document.createEle
   return res; })()`);
 check("📥 Credits: „rund 1.234 Downloads (Stand letztes Release)“", r.vorher === true && /rund 1\.234 Downloads \(Stand letztes Release\)$/.test(r.txt) && r.hidden === false && r.again === "📥 about 1,234 downloads (as of last release)", JSON.stringify(r));
 await p.evaluate(`${card}.shadowRoot.querySelector("#crt").scrollIntoView()`);
-if (process.env.EL_SHOT) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT });
 await p.evaluate(`${card}.shadowRoot.querySelector("#crt").remove()`);
 
 // ⠿ 2.76.31-beta.1 (#50): Sortieren per Ziehen statt ⌃⌄-Pfeilen (beta.2: live umhängen wie Fixkosten) – Kategorien-Liste, Tastatur, Kategorien-Folge, Filialen
@@ -1256,7 +1255,6 @@ const dsBox = (sel) => p.evaluate(`(() => { const el=${card}.shadowRoot.querySel
   await p.mouse.move(a.x, a.y + 10, { steps: 3 });
   await p.mouse.move(a.x, t.y + t.h * 0.3, { steps: 8 });
   const mid = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const el=h.querySelector(".dsdrag"); const order=[...h.querySelectorAll(".storelist [data-dsid]")].map(x=>x.dataset.dsid); c._renderSettings(); return { drag:!!el, still:el?.isConnected, live:order.indexOf(el?.dataset.dsid)===order.indexOf("dc2")+1, tf:el?.style.transform||"", mark:h.querySelectorAll(".dsbefore,.dsafter").length }; })()`);
-  if (process.env.EL_SHOT_DS) await p.locator("#c1").screenshot({ path: process.env.EL_SHOT_DS });
   await p.mouse.up(); await wait(80);
   const sent = await p.evaluate(`window.__dsSent.splice(0)`);
   const ids = sent.find((m) => m.type === "einkaufsliste/group/reorder")?.ids || [];
@@ -1340,6 +1338,20 @@ check("💶 Abhaken zeigt das Preisfeld, OK schickt price/add mit Geschäft", r.
 check("💶 ✕ überspringt", r.again && r.skipped, JSON.stringify(r));
 check("💶 Verlauf-Seite: zwei Preise, ▲ 0,10 zum letzten Mal", r.rows === 2 && /0,10/.test(r.up || "") && /Preis-Verlauf: Milch/.test(r.title || ""), JSON.stringify(r));
 
+// 🔢 2.76.33-beta.2 (#56): „Menge merken“ – an: Vorschlag bringt die Menge mit, aus: Feld bleibt leer (= 1); Schalter in ⚙️ → Extras
+await back();
+r = await p.evaluate(`(() => { const c=${card}; const st=c._data.settings; const was=st.qty_memory;
+  const sug={ name:"Joghurt", item:{ name:"Joghurt", quantity:"3x", checked:true } };
+  st.qty_memory=undefined; c._applySuggest(sug); const on=c.$("inQty").value;
+  st.qty_memory=false; c._applySuggest(sug); const off=c.$("inQty").value;
+  const chipOff=c._suggestChips([sug], "jo", "suggest").includes("sqty");
+  c._view="settings"; c._setOpen="🎛️ Extras"; c._renderAll(); const h=c.shadowRoot;
+  const sw=!!h.querySelector('[data-act="qtymem-toggle"]');
+  st.qty_memory=was; c._clearForm(); return { on, off, chipOff, sw }; })()`);
+check("🔢 Menge merken an: Vorschlag bringt 3x mit", r.on === "3x", JSON.stringify(r));
+check("🔢 Menge merken aus: Mengenfeld bleibt leer, kein Mengen-Chip", r.off === "" && !r.chipOff, JSON.stringify(r));
+check("🔢 Schalter „Menge merken“ in ⚙️ → Extras", r.sw, JSON.stringify(r));
+await back();
 check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
 // 📷 Barcode-Knöpfe ohne HA-App-Scanner: auf dem Handy (Kamera im Browser) da, am PC nicht (#51)
 {

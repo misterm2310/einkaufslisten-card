@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.1";
+const EL_VERSION = "2.76.33-beta.2";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.33-beta.1"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -414,7 +414,7 @@ const EL_HELP = {
 };
 const EL_HELP_GROUPS = [ // Kapitel der Einstellungs-Anleitung: [Schlüssel, Icon, Titel de, Titel en, [Zeilen], Farbe]
   ["list", "📋", "Meine Liste", "My list", ["stores", "categories", "persons", "products", "recipes"], "#43a047"],
-  ["extras", "🎛️", "Extras", "Extras", ["offers", "recalls", "timernotify", "spend", "prices", "cards", "notetpl", "aicook", "autoshop", "mascot"], "#f9a825"],
+  ["extras", "🎛️", "Extras", "Extras", ["offers", "recalls", "timernotify", "spend", "prices", "cards", "notetpl", "aicook", "qtymem", "autoshop", "mascot"], "#f9a825"],
   ["data", "💾", "Daten", "Data", ["transfer", "log", "statistik", "cleanup"], "#1e88e5"],
   ["health", "🩺", "Gesundheit", "Health", ["check", "errors", "stats"], "#00897b"],
   ["view", "👁️", "Ansicht", "View", ["listview", "labels", "theme"], "#1e88e5"],
@@ -449,12 +449,16 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🔀 <b>Umbenennen auf ein bekanntes Produkt klappt jetzt (#55):</b> Du schreibst erst „Milch?“ auf die Liste, schaust im Kühlschrank nach und löschst dann das „?“ – bisher kam „gibt es schon – bitte Zusammenführen benutzen“. Jetzt wechselt der Eintrag einfach zur bekannten „Milch“ (mit Kategorie, Geschäft, Foto usw.), und das Wegwerf-Produkt „Milch?“ verschwindet aus dem Katalog. Steht „Milch?“ noch in einem Rezept oder bei den Favoriten, bleibt es beim Hinweis aufs Zusammenführen.",
+   "🔀 <b>Renaming to a known product now works (#55):</b> you first put “Milk?” on the list, check the fridge and then delete the “?” – until now you got “already exists – please use Merge”. Now the entry simply switches to the known “Milk” (with category, store, photo etc.), and the throwaway product “Milk?” disappears from the catalogue. If “Milk?” is still in a recipe or in the favourites, you still get the hint to merge.", "beta.2"],
+  ["🔢 <b>Neuer Schalter „Menge merken“ (#56):</b> Unter <b>⚙️ → Extras → 🔢 Menge merken</b>. An (wie bisher): Vorschläge und erledigte Artikel bringen die Menge vom letzten Mal mit. Aus: Alles kommt mit <b>1</b> auf die Liste, außer du tippst selbst eine Menge ein – kein „2x“ mehr aus Versehen. Gilt für alle Geräte, Rezepte bringen ihre Mengen weiter mit.",
+   "🔢 <b>New switch “Remember quantity” (#56):</b> under <b>⚙️ → Extras → 🔢 Remember quantity</b>. On (as before): suggestions and ticked items bring back the quantity from last time. Off: everything goes on the list with <b>1</b>, unless you type a quantity yourself – no more accidental “2x”. Applies to all devices; recipes still bring their quantities.", "beta.2"],
   ["🏷️ <b>Rezept-Gruppe geht jetzt mit an Home Assistant:</b> Der Sensor <code>sensor.einkaufsliste_rezepte</code> hat ein neues Attribut <code>gruppen</code> – zu jedem Rezept mit Gruppe steht dort die Gruppe aus der Kochmütze, z. B. „Fanta Kuchen: kuchen“. So kann eine Automation vor jedes Rezept ein passendes Emoji setzen (🍰 für Kuchen, 🐟 für Fisch …). Rezepte ohne Gruppe fehlen dort einfach. Landet nicht im Verlauf.",
    "🏷️ <b>Recipe group is now sent to Home Assistant:</b> the sensor <code>sensor.einkaufsliste_rezepte</code> has a new attribute <code>gruppen</code> – for every recipe with a group it holds the group from the chef's hat, e.g. “Fanta Kuchen: kuchen”. So an automation can put a matching emoji in front of each recipe (🍰 for cakes, 🐟 for fish …). Recipes without a group are simply left out. Not stored in the history.", "beta.1"],
 ];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
-  offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", prices: "#2e7d32", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
+  offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", prices: "#2e7d32", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", qtymem: "#5c6bc0", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
   transfer: "#1e88e5", log: "#757575", cleanup: "#8d6e63", check: "#43a047", errors: "#e53935", stats: "#00897b",
   listview: "#1e88e5", app: "#3949ab", theme: "#424242", pin: "#f4511e", privacy: "#455a64", news: "#fb8c00", year: "#e91e63", credits: "#ec407a", statistik: "#5e35b1", guest: "#00897b",
 }; // 🆕 „Was ist neu“ zeigt höchstens so viele Neuerungen (Punkte)
@@ -4931,8 +4935,10 @@ function applyQueued(data, list, hass) {
         const same = data.items.find((i) => i.id !== m._tmp && !i.recipe_id && low(i.name) === low(m.name) && low(i.note) === low(m.note)
           && low(i.for_whom) === low(m.for_whom) && (i.store_id || null) === (m.store_id || null));
         if (same) {
+          const back = same.checked;
           if (same.checked) { same.checked = false; same.added_at = now; same.added_by = me; }
           if (m.quantity) same.quantity = m.quantity;
+          else if (back && data.settings?.qty_memory === false) same.quantity = "1x"; // 🔢 Menge merken aus (#56): wieder mit 1
           same._queued = true;
         } else if (!data.items.some((i) => i.id === m._tmp)) {
           data.items.push({ id: m._tmp, name: String(m.name || "").replace(/^./, (c) => c.toUpperCase()), quantity: m.quantity || null, note: m.note || null, own_note: m.own_note || null, for_whom: m.for_whom || null,
@@ -6696,7 +6702,7 @@ class EinkaufslisteCard extends HTMLElement {
       }
       if (c.alias) bits.unshift("🏷️ " + esc(c.alias));
       if (c.fuzzy) return `<button type="button" class="sug fuzzy" data-act="${act}" data-n="${n}"><span>Meintest du <b>${esc(c.name)}</b>?</span></button>`;
-      const qchip = i && i.quantity ? `<span class="sqty">${esc(i.quantity)}</span> ` : ""; // 🔢 Menge steht vor dem Namen
+      const qchip = i && i.quantity && (recipe || this._qtyMemory()) ? `<span class="sqty">${esc(i.quantity)}</span> ` : ""; // 🔢 Menge steht vor dem Namen
       return `<button type="button" class="sug" data-act="${act}" data-n="${n}"><span>${qchip}${mark(c.name)}</span>${
         bits.length ? `<span class="on">· ${bits.join(" · ")}</span>` : ""}</button>`;
     }).join("");
@@ -6720,6 +6726,9 @@ class EinkaufslisteCard extends HTMLElement {
     box.hidden = false;
   }
 
+  // 🔢 Menge merken (#56): an (Standard) = Vorschläge bringen die Menge vom letzten Mal mit · aus = immer 1
+  _qtyMemory() { return this._data?.settings?.qty_memory !== false; }
+
   _applySuggest(c) {
     const set = (id, v) => { this.$(id).value = v || ""; };
     set("inName", c.name);
@@ -6728,7 +6737,7 @@ class EinkaufslisteCard extends HTMLElement {
       this._onNameInput();
       return;
     }
-    set("inQty", i.quantity);
+    set("inQty", this._qtyMemory() || this._formMode === "recipe" ? i.quantity : ""); // 🔢 Menge merken aus (#56): Feld bleibt leer = 1
     this._qtyOff = false;
     // ✏️ Eigene Notiz genau dieser Variante (Name + Notiz) – nie die einer anderen Variante desselben Namens („AA“ bei „9V Block“)
     let own = i.own_note || this._ownNote(c.name, i.note) || "";
@@ -8385,6 +8394,11 @@ ${(() => {
         <p>Der Schalter gilt für <b>alle</b> Geräte. Ist er an, steht oben in der Karte der 💳-Knopf (auch im Laden-Modus) – dort legst du Karten an und zeigst sie.</p>
         <p class="hint">Die Karten bleiben für die Offline-App auf dem Gerät gemerkt. Bei 🔒 Datenschutz sind Scanner und Foto aus, Eintippen geht weiter. Ausschalten versteckt nur den Knopf – die Karten bleiben gespeichert.</p>
 ` },
+      { key: "qtymem", icon: "mdi:numeric-1-box-multiple-outline", title: "Menge merken", info: this._qtyMemory() ? "an – für alle" : "aus – immer 1", html: () => `
+        ${this._swHtml("qtymem-toggle", this._qtyMemory(), "Menge vom letzten Mal übernehmen")}
+        <p class="hint">An (Standard): Tippst du auf einen Vorschlag oder kommt ein erledigter Artikel wieder auf die Liste, ist die Menge vom letzten Mal gleich dabei – z. B. wieder 6x Joghurt.</p>
+        <p class="hint">Aus: Alles kommt mit <b>1</b> auf die Liste, außer du tippst selbst eine Menge ein. Praktisch, wenn sonst aus Versehen 2 oder mehr draufstehen.</p>
+        <p>Der Schalter gilt für <b>alle</b> Geräte. Rezepte bringen ihre Mengen weiter mit.</p>` },
       { key: "autoshop", icon: "mdi:map-marker-radius-outline", title: "Laden-Modus automatisch", info: this._data.settings?.auto_shop ? "an – für alle" : "aus", html: () => `
         ${this._swHtml("autoshop-toggle", !!this._data.settings?.auto_shop, "Automatisch an und aus")}
         <p class="hint">Kommst du in die 📍 Zone eines Geschäfts, geht der Laden-Modus von selbst an – und wieder aus, sobald du den Laden verlässt. Was du selbst ein- oder ausschaltest, lässt die Automatik in Ruhe.</p>
@@ -8524,7 +8538,7 @@ ${(() => {
   _settingsListHtml(sections) {
     const groups = [
       ["📋 Meine Liste", ["stores", "categories", "persons", "products", "recipes"]],
-      ["🎛️ Extras", ["offers", "recalls", "timernotify", "spend", "prices", "cards", "notetpl", "aicook", "autoshop", "mascot"]],
+      ["🎛️ Extras", ["offers", "recalls", "timernotify", "spend", "prices", "cards", "notetpl", "aicook", "qtymem", "autoshop", "mascot"]],
       ["💾 Daten", ["transfer", "log", "statistik", "cleanup"]],
       ["🩺 Gesundheit", ["check", "errors", "stats"]],
       ["👁️ Ansicht", ["listview", "labels", "theme"]],
@@ -8535,7 +8549,7 @@ ${(() => {
       products: "katalog barcode foto löschen zusammenführen scan alt monate", recipes: "rezept gruppen kochen zutaten datei import txt csv json",
       offers: "angebote marktguru preise plz land nachbarland österreich", timernotify: "timer kochtimer handy meldung benachrichtigung notify wecker", spend: "protokoll bon kasse kosten einkauf", prices: "preis preise verlauf bezahlt inflation teurer billiger",
       notetpl: "notiz vorlagen eigene notiz bio laktose chips", aicook: "ki kochen assistent chatgpt openai gemini ollama rezept idee",
-      autoshop: "laden-modus automatisch zone", mascot: "maskottchen wagen gesicht", transfer: "import export sicherung backup mail e-mail alexa todo csv bring",
+      autoshop: "laden-modus automatisch zone", qtymem: "menge merken anzahl stück 1x zuletzt vorschlag", mascot: "maskottchen wagen gesicht", transfer: "import export sicherung backup mail e-mail alexa todo csv bring",
       log: "verlauf wer wann", listview: "ansicht anzeigen ausblenden einblenden menge notiz foto stern datum wer liste", cleanup: "aufräumen abhaken", check: "alles ok reparieren gesundheit ampel sensor", errors: "fehler protokoll kopieren",
       year: "jahr rückblick statistik top produkte lieblingsgeschäft monat zählen", statistik: "statistik zahlen meistgekauft geschäft person monat euro diagramm",
       guest: "gast link nachbar babysitter teilen fremde ohne konto pin ablauf", stats: "ressourcen speicher verbrauch last auslastung", app: "offline app startbildschirm", theme: "hell dunkel", labels: "beschriftungen text icons beschriften", pin: "pin schutz sperre", privacy: "datenschutz daten internet open food facts marktguru ocr kamera foto scanner sperre", news: "neu version", credits: "über danke lizenz github",
@@ -8544,7 +8558,7 @@ ${(() => {
     const byKey = Object.fromEntries(sections.map((x) => [x.key, x]));
     const st = this._data?.settings || {};
     // 🎚️ Einfache An/Aus-Sachen: Schalter gleich in der Zeile (Antippen der Zeile öffnet trotzdem die Erklärung)
-    const sw = { mascot: ["mascot-toggle", !!st.mascot], cards: ["cards-toggle", !!st.cards_on], autoshop: ["autoshop-toggle", !!st.auto_shop], spend: ["spend-toggle", !!st.spend], prices: ["prices-toggle", !!st.prices_on], year: ["year-toggle", st.year_on !== false], labels: ["labels-toggle", !!st.labels] };
+    const sw = { mascot: ["mascot-toggle", !!st.mascot], cards: ["cards-toggle", !!st.cards_on], autoshop: ["autoshop-toggle", !!st.auto_shop], spend: ["spend-toggle", !!st.spend], prices: ["prices-toggle", !!st.prices_on], qtymem: ["qtymem-toggle", st.qty_memory !== false], year: ["year-toggle", st.year_on !== false], labels: ["labels-toggle", !!st.labels] };
     const isOn = { offers: !!st.offers?.enabled, aicook: !!st.ai_on, ...Object.fromEntries(Object.entries(sw).map(([k, v]) => [k, v[1]])) };
     const out = groups.map(([title, keys]) => {
       const all = keys.map((k) => byKey[k]).filter(Boolean);
@@ -12145,7 +12159,7 @@ ${(() => {
     const fmt = (u) => (u === "x" ? `${num.x}x` : `${num[u] || 2} ${u}`);
     if (low) {
       const h = (this._data?.history || []).find((x) => x.name.toLowerCase() === low);
-      if (h?.qty) return `${eg} ${h.qty}`;
+      if (h?.qty && this._qtyMemory()) return `${eg} ${h.qty}`;
       const u = (h?.unit && QTY_DEFS.some((d) => d[0] === h.unit) ? h.unit : null) || this._recipeUnit(low);
       if (u) return `${eg} ${fmt(u)}`;
       const guess = [["nudel", "500 g"], ["spaghetti", "500 g"], ["haferflocken", "500 g"], ["eier", "10x"], ["milch", "2 L"], ["saft", "1 L"], ["wasser", "6x"],
@@ -16615,6 +16629,10 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         break;
       case "spend":
         this._showSpend();
+        break;
+      case "qtymem-toggle": // 🔢 Menge merken (#56)
+        this._ws({ type: "einkaufsliste/qty_memory/set", on: !this._qtyMemory() })
+          .then(() => setTimeout(() => this._renderSettings(), 150)).catch(() => {});
         break;
       case "prices-toggle":
         this._ws({ type: "einkaufsliste/prices/enable", on: !this._data.settings?.prices_on })

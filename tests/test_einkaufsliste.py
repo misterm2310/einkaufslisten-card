@@ -5860,3 +5860,59 @@ async def test_kochmodus_letzter_schritt_selbst_aus(hass, setup, freezer) -> Non
     assert m.cooking is not None
     await tick(minutes=15)  # 76 Min: 31 Min nach Timer-Ende
     assert m.cooking is None
+
+
+# ---------------------------------------------------------------- 🆕 Beta 2.76.33-beta.2
+async def test_umbenennen_auf_bekanntes_produkt(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    """🔀 #55: „Milch?“ -> „Milch“ (gibt es schon im Katalog) wechselt einfach – kein „bitte Zusammenführen“ mehr,
+    das Wegwerf-Produkt „Milch?“ verschwindet. Steckt „Butter?“ noch in einem Rezept, bleibt der Hinweis."""
+    m = mgr(hass)
+    milch = m.add_item("Milch")
+    m.set_checked(milch["id"], True)
+    it = m.add_item("Milch?")
+    assert "milch?" in {p["key"] for p in m.products()}
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "einkaufsliste/item/update", "item_id": it["id"], "name": "Milch", "everywhere": True})
+    res = await client.receive_json()
+    assert res["success"], res
+    assert m.get_item(it["id"])["name"] == "Milch"
+    assert [i["id"] for i in m.items if i["name"] == "Milch"] == [it["id"]]  # die erledigte „Milch“ ist ersetzt
+    keys = {p["key"] for p in m.products()}
+    assert "milch" in keys and "milch?" not in keys
+    # noch im Rezept gebraucht: dann wie bisher „Zusammenführen“
+    butter = m.add_item("Butter")
+    m.set_checked(butter["id"], True)
+    b2 = m.add_item("Butter?")
+    m.add_recipe("Kuchen", [{"name": "Butter?"}])
+    await client.send_json({"id": 2, "type": "einkaufsliste/item/update", "item_id": b2["id"], "name": "Butter", "everywhere": True})
+    res = await client.receive_json()
+    assert not res["success"] and "Zusammenführen" in res["error"]["message"]
+    assert m.get_item(butter["id"])["checked"] is True  # abgebrochen = nichts weggeräumt
+    # eine OFFENE „Milch“ ist ein echter Doppelter: da bleibt der Hinweis
+    m.set_checked(it["id"], False)
+    m3 = m.add_item("Milch??")
+    await client.send_json({"id": 3, "type": "einkaufsliste/item/update", "item_id": m3["id"], "name": "Milch", "everywhere": True})
+    res = await client.receive_json()
+    assert not res["success"] and "gibt es schon" in res["error"]["message"]
+
+
+async def test_menge_merken_aus(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    """🔢 #56: Schalter „Menge merken“ (Standard an). Aus = ein erledigter Artikel kommt ohne Mengenangabe mit 1 wieder drauf,
+    Favoriten auch; eine selbst getippte Menge gilt immer."""
+    m = mgr(hass)
+    assert m.qty_memory is True and m.as_dict()["settings"]["qty_memory"] is True
+    it = m.add_item("Joghurt", quantity="3x")
+    m.set_checked(it["id"], True)
+    assert m.add_item("Joghurt")["quantity"] == "3x"  # an: wie bisher
+    m.set_checked(it["id"], True)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "einkaufsliste/qty_memory/set", "on": False})
+    assert (await client.receive_json())["success"]
+    assert m.qty_memory is False and m.as_dict()["settings"]["qty_memory"] is False
+    assert m.add_item("Joghurt")["quantity"] == "1x"
+    m.set_checked(it["id"], True)
+    assert m.add_item("Joghurt", quantity="4x")["quantity"] == "4x"
+    m.set_favorite("Joghurt", None, True)
+    m.set_checked(it["id"], True)
+    m.add_favorites()
+    assert m.get_item(it["id"])["quantity"] == "1x"

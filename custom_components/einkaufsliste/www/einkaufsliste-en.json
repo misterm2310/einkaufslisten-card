@@ -1,4 +1,10 @@
 {
+"Menge merken": "Remember quantity",
+"aus – immer 1": "off – always 1",
+"Menge vom letzten Mal übernehmen": "Take over the quantity from last time",
+"An (Standard): Tippst du auf einen Vorschlag oder kommt ein erledigter Artikel wieder auf die Liste, ist die Menge vom letzten Mal gleich dabei – z. B. wieder 6x Joghurt.": "On (default): when you tap a suggestion or a ticked item goes back on the list, the quantity from last time comes along – e.g. 6x yoghurt again.",
+"Aus: Alles kommt mit <b>1</b> auf die Liste, außer du tippst selbst eine Menge ein. Praktisch, wenn sonst aus Versehen 2 oder mehr draufstehen.": "Off: everything goes on the list with <b>1</b>, unless you type a quantity yourself. Handy if otherwise 2 or more end up on it by accident.",
+"Der Schalter gilt für <b>alle</b> Geräte. Rezepte bringen ihre Mengen weiter mit.": "The switch applies to <b>all</b> devices. Recipes still bring their quantities.",
 "Angebotspreis neben 🏷️": "Offer price next to 🏷️",
 "z. B. „ab 0,99 €“ direkt neben dem Schild – sonst nur beim Drüberfahren mit der Maus": "e.g. “from €0.99” right next to the tag – otherwise only when hovering with the mouse",
 "weitere": "more",

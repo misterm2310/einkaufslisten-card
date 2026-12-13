@@ -123,6 +123,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_privacy_set,
         ws_spend_set,
         ws_prices_enable,
+        ws_qty_memory,
         ws_price_add,
         ws_price_remove,
         ws_auto_shop_set,
@@ -1057,6 +1058,13 @@ def ws_mascot(hass, connection, msg):
 def ws_prices_enable(hass, connection, msg):
     """💶 Preis-Verlauf für alle an/aus."""
     _run(hass, connection, msg, lambda m: m.set_prices_on(msg["on"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "einkaufsliste/qty_memory/set", vol.Required("on"): bool})
+@callback
+def ws_qty_memory(hass, connection, msg):
+    """🔢 Menge merken für alle an/aus (#56)."""
+    _run(hass, connection, msg, lambda m: m.set_qty_memory(msg["on"]))
 
 
 @websocket_api.websocket_command(
