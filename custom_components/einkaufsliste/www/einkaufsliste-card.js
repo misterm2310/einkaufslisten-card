@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.3";
+const EL_VERSION = "2.76.33-beta.4";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.33-beta.3"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.4"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["⌨️ <b>Barcode von Hand eintippen – wie im Katalog:</b> Im <b>Bearbeiten</b> eines Artikels öffnet „Barcode zuordnen“ den Scanner, darunter steht <b>⌨️ Von Hand eingeben</b> (geht Scannen nicht, z. B. am PC, kommt gleich das Eintipp-Feld). Die schon gespeicherten Barcodes stehen jetzt direkt im Formular, mit 🗑️ zum Löschen. Oben beim ▥ steht im Scanner <b>⌨️ Eintippen · 📦 Mehrere</b> – antippen und wählen: von Hand eingeben oder mehrere scannen. Auch beim ▥ für ein neues Produkt geht Eintippen.",
+   "⌨️ <b>Type a barcode by hand – like in the catalogue:</b> in the <b>edit</b> form of an item, “Assign barcode” opens the scanner with <b>⌨️ Enter by hand</b> below it (if scanning isn't possible, e.g. on a PC, the input field opens straight away). Barcodes already saved now show right in the form, with 🗑️ to delete. The ▥ at the top shows <b>⌨️ Type · 📦 Several</b> in the scanner – tap it and choose: enter by hand or scan several. Typing also works with the ▥ for a new product.", "beta.4"],
   ["🏷️ <b>Spitznamen sind nur noch zum Finden da:</b> Steht „Gurken“ als Spitzname bei Cornichons, findest du Cornichons weiter, wenn du „Gurken“ tippst. Trägst du aber selbst „Gurken“ ein – im Rezept oder auf der Liste –, bleibt es „Gurken“ und springt beim Speichern nicht mehr auf Cornichons zurück. Gelernte Tippfehler („Mlich“ → Milch) werden weiter korrigiert.",
    "🏷️ <b>Nicknames are now only for finding things:</b> if “Gurken” is a nickname of gherkins, typing “Gurken” still finds the gherkins. But if you enter “Gurken” yourself – in a recipe or on the list – it stays “Gurken” and no longer jumps back to the gherkins when saving. Learned typos (“Mlik” → milk) are still corrected.", "beta.3"],
   ["🔀 <b>Umbenennen auf ein bekanntes Produkt klappt jetzt (#55):</b> Du schreibst erst „Milch?“ auf die Liste, schaust im Kühlschrank nach und löschst dann das „?“ – bisher kam „gibt es schon – bitte Zusammenführen benutzen“. Jetzt wechselt der Eintrag einfach zur bekannten „Milch“ (mit Kategorie, Geschäft, Foto usw.), und das Wegwerf-Produkt „Milch?“ verschwindet aus dem Katalog. Steht „Milch?“ noch in einem Rezept oder bei den Favoriten, bleibt es beim Hinweis aufs Zusammenführen.",
@@ -4036,7 +4038,7 @@ ha-card.labels .rsub button.btn, ha-card.labels .rsec-h button.btn, ha-card.labe
   background:color-mix(in srgb, var(--primary-color,#03a9f4) 14%, transparent); }
 .zchip .zx { border:0; background:none; color:inherit; cursor:pointer; font:inherit; padding:2px 6px; opacity:.7; }
 .zadd { flex:1 1 140px; min-width:0; }
-:host([privacy]) [data-act="scan"], :host([privacy]) [data-act="new-barcode"], :host([privacy]) [data-act="barcode-assign"], :host([privacy]) [data-act="new-photo"],
+:host([privacy]) [data-act="scan"], :host([privacy]) [data-act="new-photo"],
 :host([privacy]) [data-act="photo-take"], :host([privacy]) [data-act="ocr-list"], :host([privacy]) [data-act="rphotos-read"], :host([privacy]) [data-act="prod-add-bc"],
 :host([privacy]) [data-act="sphoto-take"], :host([privacy]) [data-act="rphotos-read"] { opacity:.35; filter:grayscale(1); }
 .privrow { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:8px 0 12px; }
@@ -7134,6 +7136,18 @@ class EinkaufslisteCard extends HTMLElement {
     return this._capAliases((this._data?.aliases || []).filter((a) => `${a.name.toLowerCase()}|${(a.note || "").toLowerCase()}` === k).map((a) => a.alias));
   }
 
+  // ▥ Barcodes des Artikels im Bearbeiten – wie im Katalog mit 🗑️ zum Löschen
+  _edBcHtml(item, extra = []) {
+    const codes = [...new Set([...this._barcodesOf(this._pk(item.name, item.note)), ...extra])];
+    return codes.map((code) => `<span class="bcchip">▥ ${esc(code)}<button type="button" class="iconbtn" data-act="ed-bc-remove" data-code="${esc(code)}" title="Diesen Barcode löschen"><ha-icon icon="mdi:delete-outline"></ha-icon></button></span>`).join("");
+  }
+
+  // ▥ Nach dem Zuordnen gleich im offenen Formular zeigen (die Daten kommen erst kurz danach vom Server)
+  _edBcChips(item, code) {
+    const box = this.shadowRoot?.getElementById("edBc");
+    if (box && box.closest(".editrow")?.dataset.id === item.id) box.innerHTML = this._edBcHtml(item, code ? [code] : []);
+  }
+
   _editHtml(item) {
     const d = this._data;
     return `
@@ -7147,10 +7161,11 @@ class EinkaufslisteCard extends HTMLElement {
         <select id="edStore">${this._selectOptions(d.stores, item.store_id, "🛒 Egal wo")}</select>
         <select id="edCat">${this._selectOptions(d.categories, item.category_id, "📦 Ohne Kategorie")}</select>
         ${this._notInHtml(item)}
+        <div class="full bclist" id="edBc">${this._edBcHtml(item)}</div>
         <label class="full favrow" title="Mit dem ⭐-Knopf unter dem Eingabefeld kommen alle Favoriten auf einmal auf die Liste"><input type="checkbox" class="swchk" id="edFav" ${this._isFav(this._pk(item.name, item.note)) ? "checked" : ""} data-orig="${this._isFav(this._pk(item.name, item.note)) ? 1 : 0}"> ⭐ Favorit</label>
         <div class="full photorow">
           <button type="button" class="btn" data-act="photo-take" data-name="${esc(this._pk(item.name, item.note))}" ${this._photoCount(this._pk(item.name, item.note)) >= 6 ? "disabled" : ""}><ha-icon icon="mdi:camera-plus-outline"></ha-icon>${this._photoCount(this._pk(item.name, item.note)) >= 6 ? "Fotos voll (6/6)" : this._hasPhoto(this._pk(item.name, item.note)) ? "Foto dazu" : "Foto"}</button>
-          ${this._canScan() ? `<button type="button" class="btn" data-act="barcode-assign" data-id="${item.id}"><ha-icon icon="mdi:barcode-scan"></ha-icon>Barcode zuordnen</button>` : ""}
+          <button type="button" class="btn" data-act="barcode-assign" data-id="${item.id}"><ha-icon icon="mdi:barcode-scan"></ha-icon>${this._barcodesOf(this._pk(item.name, item.note)).length ? "Barcode dazu" : "Barcode zuordnen"}</button>
           ${this._hasPhoto(this._pk(item.name, item.note)) ? `<button type="button" class="btn" data-act="photo-view" data-name="${esc(this._pk(item.name, item.note))}"><ha-icon icon="mdi:image-outline"></ha-icon>Ansehen</button>` : ""}
         </div>
         <div class="btns">
@@ -14810,6 +14825,13 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
     this._appScan({ title, description, altLabel: "Abbrechen", onCode });
   }
 
+  // ▥ Wie im Katalog: Scanner auf, darunter „⌨️ Von Hand eingeben“. Geht nicht zu scannen (PC, Datenschutz an) = gleich das Eintipp-Feld
+  _scanOrType(onCode, title = "▥ Barcode", description) {
+    const typeIt = () => askBarcode(title, false).then((r) => { if (r) onCode(r); });
+    if (!this._canScan() || this._privacyOn()) { typeIt(); return; }
+    this._appScan({ title, description, altLabel: "⌨️ Von Hand eingeben", onCode, onAlt: typeIt });
+  }
+
   // ▥ antippen: im Laden = abhaken, zu Hause = eintragen
   _scanButton() {
     const near = this._formMode !== "recipe" && this._lastNear && this._store(this._lastNear);
@@ -14818,11 +14840,14 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
       const tab = this._fixedStore || (this._activeTab !== "all" && this._activeTab !== "none" ? this._activeTab : null);
       return this._scanCheckOff(tab ? this._store(tab) : null, true);
     }
-    this._appScan({
+    this._appScan({ // der Scanner der HA-App hat nur EINEN Zusatzknopf – darum dort die Auswahl
       title: "🛒 Barcode scannen",
-      altLabel: "📦 Mehrere scannen",
+      altLabel: "⌨️ Eintippen · 📦 Mehrere",
       onCode: (code) => this._handleCode(code),
-      onAlt: () => this._scanSeries(),
+      onAlt: () => askChoice("▥ Was möchtest du?", [["type", "⌨️ Von Hand eingeben"], ["series", "📦 Mehrere scannen"]]).then((v) => {
+        if (v === "series") this._scanSeries();
+        else if (v === "type") askBarcode("🛒 Barcode eintippen", false).then((r) => { if (r) this._handleCode(r); });
+      }),
     });
   }
 
@@ -15699,7 +15724,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           this._toast("▥ Barcode wieder entfernt");
           break;
         }
-        this._startAppScan(async (code) => {
+        this._scanOrType(async (code) => {
           const res = await this._lookup(code).catch(() => null);
           if (res?.found) { this._handleCode(code); return; } // kennt die Liste schon: wie beim normalen Scan
           this._pendingBarcode = (res?.code || String(code).replace(/\D/g, "")) || null;
@@ -15714,7 +15739,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         this._menuId = null;
         if (!item) { this._renderList(); this._toast("Den Artikel gibt es nicht mehr."); break; }
         const own = { name: item.name, note: item.note || null, own_note: item.own_note || null };
-        this._startAppScan(async (code) => {
+        this._scanOrType(async (code) => {
           // ⚠️ Gehört der Barcode schon zu einem anderen Produkt? Dann erst fragen – er zieht sonst still um
           const clean = String(code).replace(/\D/g, "");
           const bare = (x) => String(x).replace(/^0+/, "");
@@ -15730,10 +15755,11 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           if (this._hass?.connected !== false) {
             try { const r = await this._hass.callWS({ type: "einkaufsliste/barcode/lookup", code, fresh: true }); if (r?.found) db = r; } catch (_) { /* egal */ }
           }
-          this._ws({ type: "einkaufsliste/barcode/assign", item_id: item.id, code })
+          this._ws({ type: "einkaufsliste/barcode/assign", item_id: item.id, code: clean })
             .then(() => {
               this._toast(`▥ Barcode gespeichert – beim nächsten Scan erkenne ich „${item.name}“ sofort!`);
-              if (db) this._offerDbData(own, db, code);
+              this._edBcChips(item, clean);
+              if (db) this._offerDbData(own, db, clean);
             })
             .catch(() => {});
         }, `▥ Barcode für „${item.name}“`, "Packung scannen – beim nächsten Mal erkenne ich sie sofort.");
@@ -16158,7 +16184,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
       }
       case "prod-add-bc": {
         const f = this._prodSel || "";
-        this._startAppScan(async (code) => {
+        this._scanOrType(async (code) => {
           const res = await this._lookup(code).catch(() => null);
           const clean = (res?.code || String(code).replace(/\D/g, "")) || "";
           if (!clean) { this._toast("🤔 Den Barcode konnte ich nicht lesen"); return; }
@@ -16389,6 +16415,17 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         this._ws({ type: "einkaufsliste/typo/forget", wrong: el.dataset.w })
           .then(() => { this._toast("🧠 Tippfehler vergessen"); setTimeout(() => this._renderProducts(), 300); }).catch(() => {});
         break;
+      case "ed-bc-remove": { // ▥ Barcode im Bearbeiten löschen – das Produkt bleibt
+        const code = el.dataset.code;
+        if (!await elConfirm(`Barcode ${code} löschen? Das Produkt bleibt.`)) break;
+        this._ws({ type: "einkaufsliste/barcode/remove", code })
+          .then(() => {
+            this._toast("▥ Barcode gelöscht");
+            const chip = el.closest(".bcchip");
+            chip?.remove();
+          }).catch(() => {});
+        break;
+      }
       case "bc-remove": {
         const code = el.dataset.code;
         if (!await elConfirm(`Barcode ${code} löschen? Das Produkt bleibt.`)) break;

@@ -131,7 +131,8 @@ Den Ordner `custom_components/einkaufsliste` nach `/config/custom_components/ein
 
 Der ▥-Knopf oben weiß, wo du bist:
 - 🏠 **Zu Hause:** Packung scannen → Name, Marke und Kategorie sind ausgefüllt → ✔. Mit **„📦 Mehrere scannen“** kommt jede Packung sofort auf die Liste. Unbekannte landen als „❓ Unbekannt“ drauf – einmal umbenennen, dann kennt die Liste den Barcode.
-- ▥ **Barcode nachträglich zuordnen** (lange drücken → Barcode): Heißt das Produkt in der Datenbank anders als bei dir, kannst du einzeln wählen, ob Name und/oder Notiz übernommen werden.
+- ▥ **Barcode nachträglich zuordnen** (lange drücken → Barcode oder ✏️ Bearbeiten → Barcode zuordnen): Heißt das Produkt in der Datenbank anders als bei dir, kannst du einzeln wählen, ob Name und/oder Notiz übernommen werden.
+- ⌨️ **Barcode von Hand eintippen** (ab 2.76.33-beta.4, wie im Katalog): Im Scanner steht unten **„⌨️ Von Hand eingeben“** – die Nummer unter dem Strichcode eintippen, fertig. Geht Scannen nicht (z. B. am PC oder mit 🔒 Datenschutz), kommt gleich das Eintipp-Feld. Oben beim ▥ heißt der Knopf im Scanner **„⌨️ Eintippen · 📦 Mehrere“**: antippen und wählen. Im ✏️ Bearbeiten stehen die gespeicherten Barcodes direkt im Formular, mit 🗑️ zum Löschen.
 - 🛒 **Im Laden** (Geschäft mit 📍 Zone): Jede gescannte Packung wird auf der Liste abgehakt.
 
 **Wo geht das?**

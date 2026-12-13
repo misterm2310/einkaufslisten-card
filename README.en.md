@@ -133,7 +133,8 @@ Copy `custom_components/einkaufsliste` to `/config/custom_components/einkaufslis
 
 The ▥ button at the top knows where you are:
 - 🏠 **At home:** scan a pack → name, brand and category are filled in → ✔. With **“📦 Scan several”** every pack goes straight onto the list. Unknown ones are added as “❓ Unknown” – rename once and the list knows the barcode.
-- ▥ **Assign a barcode later** (long-press → Barcode): if the product has a different name in the database than with you, you can choose individually whether name and/or note are taken over.
+- ▥ **Assign a barcode later** (long-press → Barcode or ✏️ Edit → Assign barcode): if the product has a different name in the database than with you, you can choose individually whether name and/or note are taken over.
+- ⌨️ **Type a barcode by hand** (from 2.76.33-beta.4, like in the catalogue): the scanner shows **“⌨️ Enter by hand”** at the bottom – type the number below the bars, done. If scanning isn't possible (e.g. on a PC or with 🔒 privacy on), the input field opens straight away. At the top ▥ the scanner button is called **“⌨️ Type · 📦 Several”**: tap it and choose. In ✏️ Edit the saved barcodes show right in the form, with 🗑️ to delete.
 - 🛒 **In the store** (store with a 📍 zone): every scanned pack is checked off on the list.
 
 **Where does it work?**

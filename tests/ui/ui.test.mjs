@@ -1352,6 +1352,27 @@ check("🔢 Menge merken an: Vorschlag bringt 3x mit", r.on === "3x", JSON.strin
 check("🔢 Menge merken aus: Mengenfeld bleibt leer, kein Mengen-Chip", r.off === "" && !r.chipOff, JSON.stringify(r));
 check("🔢 Schalter „Menge merken“ in ⚙️ → Extras", r.sw, JSON.stringify(r));
 await back();
+// ⌨️ Barcode von Hand – Bearbeiten zeigt die Codes, Eintippen wie im Katalog, oben ▥ mit Auswahl
+r = await p.evaluate(`(async () => { const c=${card}; const d=c._data; const it=d.items.find(i=>!i.checked); const pk=c._pk(it.name, it.note).toLowerCase();
+  const keepBc=d.barcodes_by_name; d.barcodes_by_name={...(keepBc||{}), [pk]:["4000000000017"]};
+  const sent=[]; const ws=c._ws; c._ws=async(m)=>{ sent.push(m); return {}; }; const sr=c.shadowRoot;
+  const findInp=()=>[...document.querySelectorAll("input"), ...sr.querySelectorAll("input")].find(x=>x.placeholder==="z. B. 4012345678901");
+  c._editing=it.id; c._renderAll(); c._renderList(); await new Promise(r=>setTimeout(r,30));
+  const chips=[...sr.querySelectorAll("#edBc .bcchip")].map(x=>x.textContent.trim()); const btn=sr.querySelector('.editrow [data-act="barcode-assign"]'); const label=btn?.textContent.trim();
+  btn.click(); await new Promise(r=>setTimeout(r,120)); const inp=findInp(); const typed=!!inp;
+  if (inp) { inp.value="4006381333931"; inp.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); }
+  await new Promise(r=>setTimeout(r,200)); const assign=sent.find(m=>m.type==="einkaufsliste/barcode/assign");
+  const chips2=[...sr.querySelectorAll("#edBc .bcchip")].length;
+  const keepCan=c._canScan, keepApp=c._appScan; let got=null; c._canScan=()=>true; c._appScan=(o)=>{ got=o; };
+  c._scanOrType(()=>{}, "▥ Test"); const alt1=got?.altLabel; got=null; c._scanButton(); const alt2=got?.altLabel;
+  got.onAlt(); await new Promise(r=>setTimeout(r,80)); const choice=[...document.querySelectorAll("button"), ...sr.querySelectorAll("button")].map(x=>x.textContent).filter(x=>/Von Hand eingeben|Mehrere scannen/.test(x));
+  document.querySelectorAll("[data-elov]").forEach(e=>e.remove()); sr.querySelectorAll("[data-elov]").forEach(e=>e.remove());
+  c._canScan=keepCan; c._appScan=keepApp; c._ws=ws; d.barcodes_by_name=keepBc; c._editing=null; c._renderAll();
+  return { chips, label, typed, code:assign?.code, chips2, alt1, alt2, choice }; })()`);
+check("⌨️ Bearbeiten zeigt gespeicherten Barcode mit 🗑️ und „Barcode dazu“ (auch am PC)", r.chips.length === 1 && /4000000000017/.test(r.chips[0]) && /Barcode dazu/.test(r.label), JSON.stringify(r));
+check("⌨️ Am PC öffnet „Barcode dazu“ gleich das Eintipp-Feld, Enter speichert", r.typed && r.code === "4006381333931" && r.chips2 === 2, JSON.stringify(r));
+check("⌨️ Scanner hat „Von Hand eingeben“, oben ▥ „Eintippen · Mehrere“ mit Auswahl", r.alt1 === "⌨️ Von Hand eingeben" && /Eintippen/.test(r.alt2 || "") && r.choice.length >= 2, JSON.stringify(r));
+await back();
 check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
 // 📷 Barcode-Knöpfe ohne HA-App-Scanner: auf dem Handy (Kamera im Browser) da, am PC nicht (#51)
 {
