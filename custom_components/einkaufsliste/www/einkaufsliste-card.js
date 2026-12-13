@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.2";
+const EL_VERSION = "2.76.33-beta.3";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.33-beta.2"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.3"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -70,7 +70,7 @@ const EL_GUIDE = [
       "Artikel <b>lange drücken</b> (am PC: rechte Maustaste) = Menü: Bearbeiten, Verschieben, Menge, Kategorie, Foto, Barcode, Angebote, <b>ℹ️ Infos</b> (Nutri-Score, Allergene, Zutaten aus der Produkt-Datenbank, ohne Gewähr) und <b>🗑️ Löschen</b> (führt nach der ⚙️-PIN zu „Einkaufsliste Produkte löschen“, der Name steht schon in der Suche). Was angeboten wird, hängt vom Artikel ab.",
       "Menge direkt ändern: auf die Menge tippen, dann <span class=\"elg-k\">−</span> und <span class=\"elg-k\">＋</span>.",
       "<b>📝 Notiz</b> kommt nur aus dem Barcode (Marke, Sorte). <b>✏️ Eigene Notiz</b> schreibst du selbst („nur die große Packung“): Sie bleibt beim Produkt und kommt beim nächsten Eintragen von selbst wieder. Kleine Knöpfe mit „Bio“, „ohne Laktose“ & Co. gibt es unter dem Feld (Vorlagen pflegst du in ⚙️ → Extras).",
-      "<b>🏷️ Spitznamen:</b> „Tempos“ meint dasselbe wie „Taschentücher“. Anlegen beim Bearbeiten (Feld 🏷️ Spitznamen, mehrere mit Komma).",
+      "<b>🏷️ Spitznamen:</b> Zum Finden – wer „Tempos“ tippt, bekommt „Taschentücher“ vorgeschlagen. Was du selbst eintippst, bleibt so stehen (wird nie umgeschrieben). Anlegen beim Bearbeiten (Feld 🏷️ Spitznamen, mehrere mit Komma).",
       "<b>⭐ Favorit:</b> Beim Bearbeiten ankreuzen. Der ⭐-Knopf unter dem Eingabefeld setzt <b>alle</b> Favoriten auf die Liste; was schon offen ist, kommt nicht doppelt.",
       "<b>🏷️ Angebote</b> (wenn in ⚙️ eingeschaltet): Ein Artikel mit 🏷️ ist gerade im Angebot. Antippen zeigt Geschäft, Preis und Dauer, <b>🛒 Hier kaufen</b> legt ihn in diesem Geschäft an. Angebote suchen: Produkt tippen, unter den Vorschlägen steht „🏷️ Angebote für …“. Die Daten kommen inoffiziell von Marktguru und können jederzeit ausfallen.",
       "<b>⌨️ Am PC:</b> mit <b>↓</b> aus dem Suchfeld in die Liste, <b>↑ ↓</b> eine Zeile wählen, <b>Enter</b> öffnet, <b>Leertaste</b> hakt ab, <b>Esc</b> schließt.",
@@ -79,7 +79,7 @@ const EL_GUIDE = [
       "<b>Press and hold</b> an item (on a PC: right mouse button) = menu: Edit, Move, Quantity, Category, Photo, Barcode, Offers, <b>ℹ️ Info</b> (Nutri-Score, allergens, ingredients from the product database, without guarantee) and <b>🗑️ Delete</b> (after the ⚙️ PIN it takes you to “Delete shopping list products” with the name already in the search). What is offered depends on the item.",
       "Change the quantity directly: tap the quantity, then <span class=\"elg-k\">−</span> and <span class=\"elg-k\">＋</span>.",
       "<b>📝 Note</b> only comes from the barcode (brand, variety). <b>✏️ Own note</b> you write yourself (“only the large pack”): it stays with the product and comes back by itself next time. Small buttons with “organic”, “lactose-free” & co. are under the field (you maintain the templates in ⚙️ → Extras).",
-      "<b>🏷️ Nicknames:</b> “Tempos” means the same as “tissues”. Create them when editing (field 🏷️ Nicknames, several with commas).",
+      "<b>🏷️ Nicknames:</b> for finding things – typing “Tempos” suggests “tissues”. What you type yourself stays as it is (never rewritten). Create them when editing (field 🏷️ Nicknames, several with commas).",
       "<b>⭐ Favourite:</b> tick it when editing. The ⭐ button under the input field puts <b>all</b> favourites on the list; what is already open is not added twice.",
       "<b>🏷️ Offers</b> (if switched on in ⚙️): an item with 🏷️ is on offer right now. Tap it for store, price and duration, <b>🛒 Buy here</b> creates it at that store. To search offers: type a product, below the suggestions it says “🏷️ Offers for …”. The data comes unofficially from Marktguru and can stop working at any time.",
       "<b>⌨️ On a PC:</b> <b>↓</b> from the search field into the list, <b>↑ ↓</b> choose a row, <b>Enter</b> opens, <b>Space</b> checks off, <b>Esc</b> closes.",
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🏷️ <b>Spitznamen sind nur noch zum Finden da:</b> Steht „Gurken“ als Spitzname bei Cornichons, findest du Cornichons weiter, wenn du „Gurken“ tippst. Trägst du aber selbst „Gurken“ ein – im Rezept oder auf der Liste –, bleibt es „Gurken“ und springt beim Speichern nicht mehr auf Cornichons zurück. Gelernte Tippfehler („Mlich“ → Milch) werden weiter korrigiert.",
+   "🏷️ <b>Nicknames are now only for finding things:</b> if “Gurken” is a nickname of gherkins, typing “Gurken” still finds the gherkins. But if you enter “Gurken” yourself – in a recipe or on the list – it stays “Gurken” and no longer jumps back to the gherkins when saving. Learned typos (“Mlik” → milk) are still corrected.", "beta.3"],
   ["🔀 <b>Umbenennen auf ein bekanntes Produkt klappt jetzt (#55):</b> Du schreibst erst „Milch?“ auf die Liste, schaust im Kühlschrank nach und löschst dann das „?“ – bisher kam „gibt es schon – bitte Zusammenführen benutzen“. Jetzt wechselt der Eintrag einfach zur bekannten „Milch“ (mit Kategorie, Geschäft, Foto usw.), und das Wegwerf-Produkt „Milch?“ verschwindet aus dem Katalog. Steht „Milch?“ noch in einem Rezept oder bei den Favoriten, bleibt es beim Hinweis aufs Zusammenführen.",
    "🔀 <b>Renaming to a known product now works (#55):</b> you first put “Milk?” on the list, check the fridge and then delete the “?” – until now you got “already exists – please use Merge”. Now the entry simply switches to the known “Milk” (with category, store, photo etc.), and the throwaway product “Milk?” disappears from the catalogue. If “Milk?” is still in a recipe or in the favourites, you still get the hint to merge.", "beta.2"],
   ["🔢 <b>Neuer Schalter „Menge merken“ (#56):</b> Unter <b>⚙️ → Extras → 🔢 Menge merken</b>. An (wie bisher): Vorschläge und erledigte Artikel bringen die Menge vom letzten Mal mit. Aus: Alles kommt mit <b>1</b> auf die Liste, außer du tippst selbst eine Menge ein – kein „2x“ mehr aus Versehen. Gilt für alle Geräte, Rezepte bringen ihre Mengen weiter mit.",
@@ -5728,7 +5730,7 @@ class EinkaufslisteCard extends HTMLElement {
               </div>
               <input id="inNote" placeholder="📝 Notiz (kommt aus dem Barcode)" readonly hidden title="Kommt aus dem Barcode bzw. der Datenbank. Eigene Texte bitte ins ✏️-Feld.">
               <input id="inOwn" placeholder="✏️ Eigene Notiz, z. B. große Packung" title="Bleibt beim Produkt" maxlength="120" hidden>
-              <input id="inAlias" placeholder="🏷️ Spitznamen, z. B. Paradeiser, Tomaten (mit Komma)" title="Wer so etwas eintippt, landet bei dieser Zutat – gilt überall (Liste, Suche, alle Rezepte)" maxlength="200" hidden>
+              <input id="inAlias" placeholder="🏷️ Spitznamen, z. B. Paradeiser, Tomaten (mit Komma)" title="Wer so etwas eintippt, bekommt diese Zutat vorgeschlagen – gilt überall (Liste, Suche, alle Rezepte); umgeschrieben wird nichts" maxlength="200" hidden>
               <div class="chips tplchips" id="inTpl"></div>
               <div class="chips" id="noteChips" hidden></div>
               <div id="forBox" class="chipbox" hidden><div class="chips" id="forChips"></div></div>
@@ -7141,7 +7143,7 @@ class EinkaufslisteCard extends HTMLElement {
         <select id="edFor" title="Für wen?">${this._personOptions(item.for_whom)}</select>
         ${item.note ? `${this._noteIsOwn(item.name, item.note) ? `<input class="full" id="edNote" value="${esc(item.note)}" placeholder="✏️ Eigene Notiz, z. B. große Packung">` : `<input type="hidden" id="edNote" value="${esc(item.note)}">`}` : `<input type="hidden" id="edNote" value="">`}
         ${(item.note && this._noteIsOwn(item.name, item.note) ? `<input type="hidden" id="edOwn" value="${esc(item.own_note || "")}">` : `<input class="full" id="edOwn" value="${esc(item.own_note || "")}" maxlength="120" placeholder="✏️ Eigene Notiz, z. B. große Packung" title="Bleibt beim Produkt">${this._tplChipsHtml(item.own_note || "")}`)}
-        <input class="full" id="edAliases" value="${esc(this._itemAliases(item).join(", "))}" data-orig="${esc(this._itemAliases(item).join(", "))}" placeholder="🏷️ Spitznamen, z. B. Tempos, Tempo (mit Komma)" title="Wer so etwas eintippt, landet bei diesem Produkt">
+        <input class="full" id="edAliases" value="${esc(this._itemAliases(item).join(", "))}" data-orig="${esc(this._itemAliases(item).join(", "))}" placeholder="🏷️ Spitznamen, z. B. Tempos, Tempo (mit Komma)" title="Wer so etwas eintippt, bekommt dieses Produkt vorgeschlagen">
         <select id="edStore">${this._selectOptions(d.stores, item.store_id, "🛒 Egal wo")}</select>
         <select id="edCat">${this._selectOptions(d.categories, item.category_id, "📦 Ohne Kategorie")}</select>
         ${this._notInHtml(item)}
@@ -9983,7 +9985,7 @@ ${(() => {
           <input class="full" id="peName" value="${esc(p.name)}" placeholder="Name, z. B. Milch">
           ${p.note ? (p.barcodes.length ? `<input type="hidden" id="peNote" value="${esc(p.note)}">` : `<input class="full" id="peNote" value="${esc(p.note)}" placeholder="✏️ Eigene Notiz, z. B. große Packung">`) : `<input type="hidden" id="peNote" value="">`}
           ${p.note && !p.barcodes.length ? `<input type="hidden" id="peOwn" value="${esc(p.own_note || "")}">` : `<input class="full" id="peOwn" value="${esc(p.own_note || "")}" maxlength="120" placeholder="✏️ Eigene Notiz, z. B. große Packung" title="Nur für dich: Die Datenbank überschreibt sie nie">${this._tplChipsHtml(p.own_note || "")}`}
-          <input class="full" id="peAliases" value="${esc(this._capAliases(p.aliases).join(", "))}" data-orig="${esc(this._capAliases(p.aliases).join(", "))}" placeholder="🏷️ Spitznamen, z. B. Tempos, Tempo (mit Komma)" title="Wer so etwas eintippt, landet bei diesem Produkt">
+          <input class="full" id="peAliases" value="${esc(this._capAliases(p.aliases).join(", "))}" data-orig="${esc(this._capAliases(p.aliases).join(", "))}" placeholder="🏷️ Spitznamen, z. B. Tempos, Tempo (mit Komma)" title="Wer so etwas eintippt, bekommt dieses Produkt vorgeschlagen">
           <select id="peStore">${this._selectOptions(this._data.stores, p.store_id, "🛒 Kein Standard-Geschäft")}</select>
           <select id="peCat">${this._selectOptions(this._data.categories, p.category_id, "📦 Ohne Kategorie")}</select>
           <label class="favrow full" title="Mit dem ⭐-Knopf unter dem Eingabefeld kommen alle Favoriten auf einmal auf die Liste"><input type="checkbox" class="swchk" id="peFav" ${p.favorite ? "checked" : ""} data-orig="${p.favorite ? 1 : 0}"> ⭐ Favorit</label>

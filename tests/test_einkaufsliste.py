@@ -1802,7 +1802,7 @@ async def test_out_of_stock_restarts_cleanup(hass, setup, hass_ws_client, freeze
 
 
 async def test_aliases(hass, setup, hass_ws_client):
-    """🏷️ Spitznamen: „Tempos“ landet bei Taschentücher – beim Eintragen, im Rezept, nach Umbenennen und Löschen."""
+    """🏷️ Spitznamen: „Tempos“ findet Taschentücher – beim Speichern bleibt aber der getippte Name; Umbenennen/Löschen ziehen mit."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
     m.add_item("Taschentücher")
@@ -1812,15 +1812,34 @@ async def test_aliases(hass, setup, hass_ws_client):
     assert res["result"]["aliases"] == ["tempo", "tempos"]  # eigener Name wird nicht Spitzname
     assert m.as_dict()["aliases"][0]["name"] == "Taschentücher"
     item = m.add_item("tempos", for_whom="Oma")
-    assert item["name"] == "Taschentücher"
+    assert item["name"] == "Tempos"  # 🏷️ nur zum Finden – nichts wird umgeschrieben
     r = m.add_recipe("Schnupfen-Set", [{"name": "2 tempo"}])
-    assert r["items"][0]["name"] == "Taschentücher" and r["items"][0]["quantity"] == "2x"
+    assert r["items"][0]["name"] == "Tempo" and r["items"][0]["quantity"] == "2x"
     # Umbenennen zieht die Spitznamen mit
     m.update_product("taschentücher", name="Papiertaschentücher")
-    assert m.add_item("Tempos", for_whom="Opa")["name"] == "Papiertaschentücher"
+    assert any(a["alias"] == "tempos" and a["name"] == "Papiertaschentücher" for a in m.as_dict()["aliases"])
     # Ganz löschen nimmt sie mit
     await m.async_delete_product("papiertaschentücher")
     assert m.aliases == {}
+
+
+async def test_alias_never_rewrites_recipe(hass: HomeAssistant, setup) -> None:
+    """🏷️ „Gurken“ ist Spitzname von Cornichons (und weiteren): im Rezept und auf der Liste bleibt „Gurken“ stehen."""
+    m = mgr(hass)
+    m.add_item("Cornichons")
+    m.add_item("Salatgurke")
+    m.set_aliases("cornichons", ["Gurken"])
+    m.set_aliases("salatgurke", ["Gurken"])
+    r = m.add_recipe("Rolladen", [{"name": "Cornichons"}, {"name": "Senf"}])
+    items = [dict(i) for i in r["items"]]
+    items[0]["name"] = "Gurken"
+    r = m.update_recipe(r["id"], items=items)
+    assert [i["name"] for i in r["items"]] == ["Gurken", "Senf"]
+    r = m.update_recipe(r["id"], items=[dict(i) for i in r["items"]])  # nochmal speichern: springt nicht zurück
+    assert r["items"][0]["name"] == "Gurken"
+    assert m.add_item("gurken")["name"] == "Gurken"
+    # 🔎 Finden klappt weiter: der Spitzname hängt an beiden Produkten
+    assert sorted(a["name"] for a in m.as_dict()["aliases"] if a["alias"] == "gurken") == ["Cornichons", "Salatgurke"]
 
 
 def test_convert_foreign_units():

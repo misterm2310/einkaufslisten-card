@@ -2597,15 +2597,16 @@ class EinkaufslisteManager:
         self._changed()
 
     def resolve_alias(self, name: str | None, note: str | None) -> tuple[str | None, str | None]:
-        """🏷️ Spitzname -> richtiges Produkt („Tempos“ -> Taschentücher). Eigene Notiz hat Vorrang."""
+        """🧠 Gelernter Tippfehler -> richtiges Wort („Mlich“ -> Milch, ab dem 2. Mal).
+
+        🏷️ Spitznamen sind NUR zum Suchen und Finden da („Gurken“ findet Cornichons): Beim Speichern (Liste und Rezept)
+        bleibt der eingetippte Name stehen und wird nie auf das Spitznamen-Produkt umgeschrieben.
+        """
         low = (name or "").strip().lower()
-        target = self.aliases.get(low)
-        if not target:
-            typo = self.typos.get(low)  # 🧠 gelernter Tippfehler („Mlich“ -> Milch, ab dem 2. Mal)
-            if typo and typo.get("n", 0) >= TYPO_LEARN_AFTER:
-                return typo["right"], note
-            return name, note
-        return target["name"], note or target.get("note")
+        typo = self.typos.get(low)
+        if typo and typo.get("n", 0) >= TYPO_LEARN_AFTER:
+            return typo["right"], note
+        return name, note
 
     # ------------------------------------------------------------------ 🧠 Tippfehler lernen
     def learn_typo(self, wrong: str, right: str) -> dict[str, Any]:
@@ -3508,7 +3509,7 @@ class EinkaufslisteManager:
             name, quantity, bare = split_qty_ex(name)  # „3 milch“ -> Milch · 3x
         else:
             bare = is_bare(quantity)
-        name, note = self.resolve_alias(_nice(name), note)  # 🏷️ „Tempos“ -> Taschentücher
+        name, note = self.resolve_alias(_nice(name), note)  # 🧠 gelernter Tippfehler (Spitznamen schreiben nichts um)
         if not name:
             raise ValueError("Ohne Namen geht's nicht – was soll denn gekauft werden?")
         store_id = self._check_store(store_id)
@@ -5060,7 +5061,7 @@ class EinkaufslisteManager:
             raw_name, qty = raw.get("name"), raw.get("quantity")
             if not _clean(qty):
                 raw_name, qty = split_qty(raw_name)
-            name, alias_note = self.resolve_alias(_nice(raw_name), raw.get("note"))  # 🏷️ Spitzname
+            name, alias_note = self.resolve_alias(_nice(raw_name), raw.get("note"))  # 🧠 gelernter Tippfehler (Spitznamen schreiben nichts um)
             if not name:
                 continue
             entry = {
