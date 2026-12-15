@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.4";
+const EL_VERSION = "2.76.33-beta.5";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.33-beta.4"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.5"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🍳 <b>Neue Aktion: Rezept anlegen (#59):</b> Mit <code>einkaufsliste.create_recipe</code> legt eine Automation oder ein Sprachassistent ein <b>neues Rezept</b> in der Kochmütze an – mit Name, Zutaten (eine pro Zeile, z. B. „200 g Mehl“), Zubereitung, Portionen, Gruppe und Bild-Link. Noch einfacher: nur einen <b>Rezept-Link</b> mitgeben, dann wird alles von der Seite gelesen, samt Foto. Die Aktion gibt die neue Rezept-ID zurück. Beispiel steht in der Anleitung unter „Für Automationen“.",
+   "🍳 <b>New action: create a recipe (#59):</b> with <code>einkaufsliste.create_recipe</code> an automation or a voice assistant creates a <b>new recipe</b> in the chef's hat – with name, ingredients (one per line, e.g. “200 g flour”), steps, servings, group and image link. Even easier: just pass a <b>recipe link</b> and everything is read from the page, photo included. The action returns the new recipe ID. There's an example in the README under “For automations”.", "beta.5"],
   ["⌨️ <b>Barcode von Hand eintippen – wie im Katalog:</b> Im <b>Bearbeiten</b> eines Artikels öffnet „Barcode zuordnen“ den Scanner, darunter steht <b>⌨️ Von Hand eingeben</b> (geht Scannen nicht, z. B. am PC, kommt gleich das Eintipp-Feld). Die schon gespeicherten Barcodes stehen jetzt direkt im Formular, mit 🗑️ zum Löschen. Oben beim ▥ steht im Scanner <b>⌨️ Eintippen · 📦 Mehrere</b> – antippen und wählen: von Hand eingeben oder mehrere scannen. Auch beim ▥ für ein neues Produkt geht Eintippen.",
    "⌨️ <b>Type a barcode by hand – like in the catalogue:</b> in the <b>edit</b> form of an item, “Assign barcode” opens the scanner with <b>⌨️ Enter by hand</b> below it (if scanning isn't possible, e.g. on a PC, the input field opens straight away). Barcodes already saved now show right in the form, with 🗑️ to delete. The ▥ at the top shows <b>⌨️ Type · 📦 Several</b> in the scanner – tap it and choose: enter by hand or scan several. Typing also works with the ▥ for a new product.", "beta.4"],
   ["🏷️ <b>Spitznamen sind nur noch zum Finden da:</b> Steht „Gurken“ als Spitzname bei Cornichons, findest du Cornichons weiter, wenn du „Gurken“ tippst. Trägst du aber selbst „Gurken“ ein – im Rezept oder auf der Liste –, bleibt es „Gurken“ und springt beim Speichern nicht mehr auf Cornichons zurück. Gelernte Tippfehler („Mlich“ → Milch) werden weiter korrigiert.",

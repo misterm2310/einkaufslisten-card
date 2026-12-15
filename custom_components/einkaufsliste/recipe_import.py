@@ -302,6 +302,88 @@ async def async_import(hass: HomeAssistant, manager: Any, text: str) -> dict[str
     return result
 
 
+def _is_image(raw: bytes) -> str | None:
+    """Welche Bild-Art? (JPG/PNG/WebP) – sonst None."""
+    if raw[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if raw[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+async def async_create_recipe(hass: HomeAssistant, manager: Any, data: dict[str, Any]) -> dict[str, Any]:
+    """🍳 Neues Rezept per Aktion anlegen (einkaufsliste.create_recipe) – für Automationen und Sprachassistenten.
+
+    Entweder ein Rezept-Link (url) – dann wird alles von der Seite gelesen – oder alles selbst angeben:
+    Name, Zutaten als Text (eine pro Zeile, z. B. „200 g Mehl“), Zubereitung, Portionen, Gruppe, Bild-Link.
+    Was selbst angegeben ist, gewinnt immer gegen die Seite.
+    """
+    page: dict[str, Any] = {}
+    url = str(data.get("url") or "").strip()
+    if url:
+        if not re.match(r"^https?://\S+$", url, re.IGNORECASE):
+            raise ValueError("Der Rezept-Link muss mit http:// oder https:// anfangen.")
+        page = await async_import(hass, manager, url)
+
+    ingredients = data.get("ingredients")
+    if isinstance(ingredients, (list, tuple)):  # YAML-Liste geht auch
+        ingredients = "\n".join(str(x) for x in ingredients if x is not None)
+    ingredients = str(ingredients or "").strip()
+    if ingredients:
+        items = parse_text(ingredients)
+        if not items:
+            raise ValueError("Ich habe keine Zutaten erkannt. Am besten eine Zutat pro Zeile, z. B. „200 g Mehl“.")
+        enrich_items(manager, items)
+    else:
+        items = page.get("items") or []
+
+    name = str(data.get("name") or "").strip() or page.get("name")
+    if not name:
+        raise ValueError("Das Rezept braucht einen Namen.")
+    steps = str(data.get("steps") or "").strip() or page.get("steps") or None
+
+    group = None
+    wanted = str(data.get("group") or "").strip()
+    if wanted:  # 🏷️ Gruppe per Name („Fisch“) oder ID
+        grp = next((g for g in manager.recipe_groups if g["id"] == wanted or str(g.get("name", "")).lower() == wanted.lower()), None)
+        if grp is None:
+            raise ValueError(f"Die Rezept-Gruppe „{wanted}“ gibt es nicht.")
+        group = grp["id"]
+
+    recipe = manager.add_recipe(
+        name,
+        items,
+        steps=steps,
+        heat=guess_heat(steps) if steps else [],
+        servings=data.get("servings") or page.get("servings"),
+        group=group,
+        source=page.get("source_url"),
+        minutes=page.get("minutes"),
+        nutrition=page.get("nutrition"),
+    )
+
+    # 📷 Foto: eigener Bild-Link geht vor, sonst das Bild von der Rezept-Seite
+    photo = False
+    image = page.get("image")
+    img_url = str(data.get("image") or "").strip()
+    if img_url:
+        image = None
+        if re.match(r"^https?://\S+$", img_url, re.IGNORECASE):
+            got = await _download(hass, async_get_clientsession(hass), img_url, MAX_IMAGE)
+            mime = _is_image(got[0]) if got else None
+            if mime:
+                image = f"data:{mime};base64,{base64.b64encode(got[0]).decode()}"
+    if image:
+        try:
+            await manager.async_set_photo(f"rezept#{recipe['id']}".lower(), image)
+            photo = True
+        except ValueError as err:  # Rezept bleibt trotzdem da – nur ohne Bild
+            _LOGGER.info("🍳 Rezept-Foto nicht gespeichert: %s", err)
+    return {"recipe_id": recipe["id"], "name": recipe["name"], "ingredients": len(recipe["items"]), "photo": photo}
+
+
 def enrich_items(manager: Any, items: list[dict[str, Any]]) -> None:
     """Geschäft und Kategorie wie beim letzten Mal (sonst geraten) an die Zutaten hängen."""
     for item in items:

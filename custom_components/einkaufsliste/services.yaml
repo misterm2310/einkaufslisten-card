@@ -163,6 +163,44 @@ add_recipe:
       selector:
         text:
 
+create_recipe:
+  fields:
+    name:
+      example: "Ofen-Lachs"
+      selector:
+        text:
+    ingredients:
+      example: "400 g Lachs\n500 g Kartoffeln\n1 Zitrone"
+      selector:
+        text:
+          multiline: true
+    steps:
+      example: "Ofen auf 200 °C vorheizen.\nLachs 20 Minuten backen."
+      selector:
+        text:
+          multiline: true
+    servings:
+      example: 4
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    group:
+      example: "Fisch"
+      selector:
+        text:
+    image:
+      example: "https://example.com/lachs.jpg"
+      selector:
+        text:
+          type: url
+    url:
+      example: "https://www.chefkoch.de/rezepte/…"
+      selector:
+        text:
+          type: url
+
 cleanup:
   fields:
     force:

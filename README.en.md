@@ -449,6 +449,7 @@ Everything works in the visual editor. For YAML fans:
 | `einkaufsliste.add_store` | 🏪 creates a store (`name`, optional `icon`, `color`) – if the name already exists, nothing happens (response `created: false`) |
 | `einkaufsliste.add_category` | 🗂️ creates a category (`name`, optional `icon`, `color`) – if the name already exists, nothing happens |
 | `einkaufsliste.add_recipe` | puts all ingredients of a recipe on the list (`name`) |
+| `einkaufsliste.create_recipe` | 🍳 creates a **new recipe** in the chef's hat (from 2.76.33-beta.5): `name`, `ingredients` (one per line, e.g. “200 g flour”, or comma separated), `steps`, `servings`, `group` (group name, e.g. “Fish”), `image` (image link) – or simply `url` = recipe link, then everything is read from the page (your own fields win). Response: `recipe_id`, `name`, `ingredients` (count), `photo`. If the name already exists, you get an error |
 | `einkaufsliste.check_item` | checks an item off (`name`, optional `store`) |
 | `einkaufsliste.remove_item` | deletes an item (`name`, optional `store`; with `all: true` every item with that name instead of only the first) |
 | `einkaufsliste.cleanup` | cleans up now; `force: true` checks off everything |
@@ -484,6 +485,24 @@ actions:
   - action: notify.mobile_app_annas_handy
     data:
       message: "{{ liste['items'] | map(attribute='name') | join(', ') }}"
+```
+
+```yaml
+# Example: create a new recipe from an automation or a voice assistant
+actions:
+  - action: einkaufsliste.create_recipe
+    data:
+      name: Oven salmon
+      ingredients: |
+        400 g salmon
+        500 g potatoes
+        1 lemon
+      steps: |
+        Preheat the oven to 200 °C.
+        Put everything on the tray and bake for 20 minutes.
+      servings: 2
+      group: Fish
+    response_variable: rezept   # rezept.recipe_id = the new recipe ID
 ```
 
 <details><summary><b>📬 Report your own offers (e.g. for Switzerland)</b></summary>

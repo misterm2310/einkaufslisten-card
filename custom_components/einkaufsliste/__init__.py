@@ -28,6 +28,7 @@ from .grocy_sync import GrocySync
 from .mail_import import MailImport
 from .offers import Offers
 from .recalls import Recalls
+from .recipe_import import async_create_recipe
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,6 +86,21 @@ SCHEMA_REMOVE = vol.Schema(
 )
 SCHEMA_RECIPE = vol.Schema(
     {vol.Required("name"): cv.string, vol.Optional("added_by"): cv.string}
+)
+# 🍳 Neues Rezept anlegen: Name ODER Link ist Pflicht (beim Link kommt der Name von der Seite)
+SCHEMA_CREATE_RECIPE = vol.All(
+    vol.Schema(
+        {
+            vol.Optional("name"): cv.string,
+            vol.Optional("ingredients"): vol.Any(cv.string, [cv.string]),
+            vol.Optional("steps"): cv.string,
+            vol.Optional("servings"): vol.All(vol.Coerce(int), vol.Range(min=1, max=99)),
+            vol.Optional("group"): cv.string,
+            vol.Optional("image"): cv.string,
+            vol.Optional("url"): cv.string,
+        }
+    ),
+    cv.has_at_least_one_key("name", "url"),
 )
 _EMPTY = ("", "none", "null", "unknown", "unavailable")  # leere Vorlagen-Werte wie {{ none }}
 
@@ -331,6 +347,13 @@ def _register_services(hass: HomeAssistant) -> None:
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
 
+    async def create_recipe(call: ServiceCall) -> ServiceResponse:
+        """🍳 Neues Rezept anlegen (Automation, Sprachassistent) – gibt die neue Rezept-ID zurück."""
+        try:
+            return await async_create_recipe(hass, _get_manager(hass), dict(call.data))
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+
     async def cleanup(call: ServiceCall) -> ServiceResponse:
         removed = _get_manager(hass).cleanup(
             force=call.data["force"], min_age_days=call.data.get("min_age_days")
@@ -357,6 +380,13 @@ def _register_services(hass: HomeAssistant) -> None:
         "add_recipe",
         add_recipe,
         SCHEMA_RECIPE,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "create_recipe",
+        create_recipe,
+        SCHEMA_CREATE_RECIPE,
         supports_response=SupportsResponse.OPTIONAL,
     )
     async def report_offers(call: ServiceCall) -> ServiceResponse:

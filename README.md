@@ -448,6 +448,7 @@ Alles geht im visuellen Editor. Für YAML-Fans:
 | `einkaufsliste.add_store` | 🏪 Geschäft anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts (Antwort `created: false`) |
 | `einkaufsliste.add_category` | 🗂️ Kategorie anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts |
 | `einkaufsliste.add_recipe` | alle Zutaten eines Rezepts auf die Liste (`name`) |
+| `einkaufsliste.create_recipe` | 🍳 **neues Rezept** in der Kochmütze anlegen (ab 2.76.33-beta.5): `name`, `ingredients` (eine Zutat pro Zeile, z. B. „200 g Mehl“, oder mit Komma), `steps`, `servings`, `group` (Gruppen-Name, z. B. „Fisch“), `image` (Bild-Link) – oder einfach `url` = Rezept-Link, dann wird alles von der Seite gelesen (eigene Felder gewinnen). Antwort: `recipe_id`, `name`, `ingredients` (Anzahl), `photo`. Gibt es den Namen schon, kommt ein Fehler |
 | `einkaufsliste.check_item` | Artikel abhaken (`name`, optional `store`) |
 | `einkaufsliste.remove_item` | Artikel löschen (`name`, optional `store`; mit `all: true` alle Artikel mit dem Namen statt nur den ersten) |
 | `einkaufsliste.cleanup` | jetzt aufräumen, mit `force: true` alles abhaken |
@@ -483,6 +484,24 @@ actions:
   - action: notify.mobile_app_annas_handy
     data:
       message: "{{ liste['items'] | map(attribute='name') | join(', ') }}"
+```
+
+```yaml
+# Beispiel: neues Rezept per Automation oder Sprachassistent anlegen
+actions:
+  - action: einkaufsliste.create_recipe
+    data:
+      name: Ofen-Lachs
+      ingredients: |
+        400 g Lachs
+        500 g Kartoffeln
+        1 Zitrone
+      steps: |
+        Ofen auf 200 °C vorheizen.
+        Alles aufs Blech und 20 Minuten backen.
+      servings: 2
+      group: Fisch
+    response_variable: rezept   # rezept.recipe_id = die neue Rezept-ID
 ```
 
 <details><summary><b>📬 Eigene Angebote melden (z. B. für die Schweiz)</b></summary>
