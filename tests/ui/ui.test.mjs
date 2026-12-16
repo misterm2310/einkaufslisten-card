@@ -1387,6 +1387,28 @@ check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
   check("📷 Handy: keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
   await ctx.close();
 }
+// 🖼️ 2.76.33-beta.6: Rezeptname unter dem Artikel hat einen Rahmen in der Farbe des Rezept-Streifens rechts
+{
+  const ctx = await b.newContext({ viewport: { width: 452, height: 520 }, deviceScaleFactor: 2 });
+  const m = await ctx.newPage();
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  const rr = await m.evaluate(`(async () => { const c=document.querySelector('#c1'); const d=c._data; const t=new Date().toISOString();
+    d.recipe_groups=[{id:"g1",name:"Pasta",color:"#e65100",icon:"mdi:pasta"}];
+    d.recipes=[{id:"rA",name:"Lasagne",group:"g1",items:[]},{id:"rB",name:"Gemüsesuppe",items:[]}];
+    const base=d.items[0]; const mk=(id,name,rid,q)=>({...base,id,name,recipe_id:rid,quantity:q,added_at:t});
+    d.items=[...d.items, mk("x1","Hackfleisch","rA","500 g"), mk("x2","Lasagneplatten","rA","1 Pck"), mk("x3","Karotten","rB","3"), mk("x4","Lauch","rB","1")];
+    c._renderAll(); await new Promise(r=>setTimeout(r,200));
+    const h=c.shadowRoot; const out=[];
+    for (const id of ["x1","x3"]) { const it=h.querySelector('.item[data-id="'+id+'"]'); const ch=it?.querySelector(".meta .rchip");
+      out.push({ rc:it?.style.getPropertyValue("--rc").trim(), chip:!!ch, txt:ch?.textContent, shadow:ch?getComputedStyle(ch).boxShadow:"" }); }
+    return out; })()`);
+  const okFrame = rr.every((x) => x.chip && x.rc && /inset/.test(x.shadow) && !/none/.test(x.shadow));
+  check("🖼️ Rezeptname hat Rahmen in der Rezept-Farbe (mit und ohne Gruppenfarbe)", okFrame && rr[0].rc !== rr[1].rc, JSON.stringify(rr));
+  if (process.env.EL_SHOT) await m.screenshot({ path: process.env.EL_SHOT, fullPage: true });
+  check("🖼️ keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
 await b.close(); srv.close();
 if (fails) { console.log(`\n${fails} Prüfung(en) fehlgeschlagen`); process.exit(1); }
 console.log("\nAlles ok 🎉");

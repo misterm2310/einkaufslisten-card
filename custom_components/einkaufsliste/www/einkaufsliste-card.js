@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.5";
+const EL_VERSION = "2.76.33-beta.6";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.33-beta.5"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.6"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🖼️ <b>Rezeptname mit farbigem Rahmen:</b> Artikel aus einem Rezept zeigen unten den Rezeptnamen (🍽️). Der hat jetzt einen <b>Rahmen in derselben Farbe wie der Streifen rechts</b> am Artikel – so siehst du auf einen Blick, welche Zutaten zu welchem Rezept gehören.",
+   "🖼️ <b>Recipe name with a coloured frame:</b> items from a recipe show the recipe name (🍽️) below. It now has a <b>frame in the same colour as the stripe on the right</b> of the item – so you see at a glance which ingredients belong to which recipe.", "beta.6"],
   ["🍳 <b>Neue Aktion: Rezept anlegen (#59):</b> Mit <code>einkaufsliste.create_recipe</code> legt eine Automation oder ein Sprachassistent ein <b>neues Rezept</b> in der Kochmütze an – mit Name, Zutaten (eine pro Zeile, z. B. „200 g Mehl“), Zubereitung, Portionen, Gruppe und Bild-Link. Noch einfacher: nur einen <b>Rezept-Link</b> mitgeben, dann wird alles von der Seite gelesen, samt Foto. Die Aktion gibt die neue Rezept-ID zurück. Beispiel steht in der Anleitung unter „Für Automationen“.",
    "🍳 <b>New action: create a recipe (#59):</b> with <code>einkaufsliste.create_recipe</code> an automation or a voice assistant creates a <b>new recipe</b> in the chef's hat – with name, ingredients (one per line, e.g. “200 g flour”), steps, servings, group and image link. Even easier: just pass a <b>recipe link</b> and everything is read from the page, photo included. The action returns the new recipe ID. There's an example in the README under “For automations”.", "beta.5"],
   ["⌨️ <b>Barcode von Hand eintippen – wie im Katalog:</b> Im <b>Bearbeiten</b> eines Artikels öffnet „Barcode zuordnen“ den Scanner, darunter steht <b>⌨️ Von Hand eingeben</b> (geht Scannen nicht, z. B. am PC, kommt gleich das Eintipp-Feld). Die schon gespeicherten Barcodes stehen jetzt direkt im Formular, mit 🗑️ zum Löschen. Oben beim ▥ steht im Scanner <b>⌨️ Eintippen · 📦 Mehrere</b> – antippen und wählen: von Hand eingeben oder mehrere scannen. Auch beim ▥ für ein neues Produkt geht Eintippen.",
@@ -3410,6 +3412,9 @@ input:focus, select:focus, textarea:focus { border-color:var(--primary-color,#03
 .meta .chip.notinchip { box-shadow:inset 0 0 0 1px #e53935; } /* 🚫 „Egal wo“ mit „Nicht bei …“: roter Rand (ohne die Größe zu ändern) */
 .item { border-left:4px solid var(--cc, transparent); padding-left:0; }
 .item[style*="--rc"] { box-shadow: inset -4px 0 0 var(--rc); }
+/* 🖼️ Rezeptname unter dem Artikel: Rahmen in derselben Farbe wie der Rezept-Streifen rechts (inset = Größe bleibt gleich) */
+.meta .rchip { border-radius:8px; padding:0 6px; box-shadow:inset 0 0 0 1.5px var(--rc, #888); }
+.item.done .meta .rchip { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--rc, #888) 60%, transparent); }
 .item .txt { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .item .qty { border:0; font:inherit; font-size:.85em; cursor:pointer; color:inherit; }
 /* 🔵 Menge blau – passt zum ①-Icon, sieht man beim Einkaufen sofort */
@@ -6850,7 +6855,7 @@ class EinkaufslisteCard extends HTMLElement {
       meta.push(`<span title="${esc(tip)}">✓ ${item.checked_by ? esc(this._who(item.checked_by)) : "automatisch"}</span>`);
     }
     const rgrp = recipe && this._rgroup(recipe.group);
-    if (recipe && v.recipe) meta.push(rgrp?.color ? `<span class="chip" style="--c:${esc(rgrp.color)}">🍽️ ${esc(recipe.name)}</span>` : `<span>🍽️ ${esc(recipe.name)}</span>`);
+    if (recipe && v.recipe) meta.push(rgrp?.color ? `<span class="chip rchip" style="--c:${esc(rgrp.color)}">🍽️ ${esc(recipe.name)}</span>` : `<span class="rchip">🍽️ ${esc(recipe.name)}</span>`); // 🖼️ Rahmen in der Rezept-Farbe (wie der Streifen rechts)
     if (c.show_dates && v.cleanup && !this._shopMode && !gone) { // 🛒 im Laden-Modus nur das Wichtigste (❌ hat sein eigenes Datum)
       if (item.checked) {
         // (wer abgehakt hat, steht schon oben)
