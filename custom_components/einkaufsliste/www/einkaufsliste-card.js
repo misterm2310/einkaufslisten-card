@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.8";
+const EL_VERSION = "2.76.33-beta.9";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33-beta.7"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🧠 <b>Die Karte merkt sich deine Wahl pro Ort:</b> Stehen zwei Geschäfte am selben Ort (z. B. Aldi und dm) und du tippst dort meistens „Aldi“, wählt die Karte beim nächsten Mal <b>Aldi schon vor</b> – der Knopf leuchtet und hat ein 🧠. Die Frage bleibt trotzdem stehen, falls du heute doch zu dm willst. Gemerkt wird nur auf diesem Gerät.",
+   "🧠 <b>The card remembers your choice per place:</b> if two stores are at the same place (e.g. Aldi and dm) and you usually tap “Aldi” there, the card <b>pre-selects Aldi</b> next time – the button is highlighted and shows a 🧠. The question still stays, in case you want to go to dm today. Remembered on this device only.", "beta.9"],
   ["🏬 <b>Zwei Geschäfte am selben Ort:</b> Stehen z. B. Aldi und dm im selben Gebäude und beide sind in Reichweite, fragt die Karte oben <b>„📍 In welchem Geschäft bist du?“</b> – einmal antippen, schon springt die Liste auf diesen Laden (und der Laden-Modus geht an, falls eingestellt). Deine Wahl gilt, bis du den Ort verlässt. Tippst du nichts, bleibt die Karte beim Laden, den sie schon hat, und <b>springt bei wackligem GPS nicht mehr hin und her</b>. Bei nur einem Laden ändert sich nichts.",
    "🏬 <b>Two stores at the same place:</b> if e.g. Aldi and dm are in the same building and both are in range, the card asks at the top <b>“📍 Which store are you in?”</b> – tap once and the list jumps to that store (and shop mode turns on, if set). Your choice stays until you leave the place. If you don't tap anything, the card stays with the store it already has and <b>no longer jumps back and forth with shaky GPS</b>. With just one store nothing changes.", "beta.8"],
   ["📖 <b>Neue Aktion: Rezepte auslesen (#60):</b> Mit <code>einkaufsliste.get_recipes</code> holt sich eine Automation oder ein Sprachassistent die Rezepte aus der Kochmütze – mit Portionen, Gruppe, <b>Zutaten samt Mengen</b>, Zubereitung (als Text und Schritt für Schritt) und einem <b>Link aufs Rezept-Foto</b> (gilt eine Stunde, z. B. für ein Tablet-Pop-up). Alle Rezepte, nur eins per Name oder nur „📅 Diese Woche“. Es wird nichts geändert. Das Gegenstück zu <code>create_recipe</code>.",
@@ -5224,7 +5226,8 @@ class EinkaufslisteCard extends HTMLElement {
     // so springt sie bei wackligem GPS nicht mehr zwischen Aldi und dm hin und her.
     if (this._nearPick && !list.includes(this._nearPick)) this._nearPick = null;
     this._nearChoices = list.length > 1 ? list : [];
-    let near = this._nearPick || (this._lastNear && list.includes(this._lastNear) ? this._lastNear : list[0] || null);
+    const fav = this._nearChoices.length ? this._nearFav(this._nearChoices) : null; // 🧠 hier sonst meistens gewählt
+    let near = this._nearPick || (this._lastNear && list.includes(this._lastNear) ? this._lastNear : fav || list[0] || null);
     // 📡 Das Handy meldet den Standort nach dem Entsperren oft kurz „weg“ und gleich wieder „im Laden“.
     // Ohne Pause sprang die Liste dabei zurück nach oben (Reiter „Alle“, dann wieder der Laden) –
     // jetzt zählt „Laden verlassen“ erst, wenn der Standort 2 Minuten lang weg war.
@@ -5250,10 +5253,11 @@ class EinkaufslisteCard extends HTMLElement {
     if (near === this._lastNear) return;
     const prev = this._lastNear;
     this._lastNear = near;
+    this._renderNearAsk(); // Knopf des gewählten Geschäfts leuchtet gleich mit
     if (near) {
       this._tab = near;
       this._toast(this._nearChoices.length > 1 && !this._nearPick
-        ? `📍 Hier sind ${this._nearChoices.length} Geschäfte – oben kannst du wählen, wo du bist`
+        ? (fav === near ? `📍 Hier sind ${this._nearChoices.length} Geschäfte – vorgewählt: ${this._store(near)?.name} (wie meistens)` : `📍 Hier sind ${this._nearChoices.length} Geschäfte – oben kannst du wählen, wo du bist`)
         : `📍 Du bist bei ${this._store(near)?.name} – hier ist deine Liste dafür`);
       if (this._data?.settings?.auto_shop && !this._shopMode) { // 🛒 Opt-in: im Laden geht der Laden-Modus von selbst an
         this._shopMode = true;
@@ -6502,11 +6506,39 @@ class EinkaufslisteCard extends HTMLElement {
     bar.hidden = this._fixedStore || this._nearPick || ids.length < 2;
     if (bar.hidden) { bar.innerHTML = ""; return; }
     const en = EL_LANG !== "de";
+    const fav = this._nearFav(ids);
     bar.innerHTML = `<span class="nqt">📍 <b>${en ? "Which store are you in?" : "In welchem Geschäft bist du?"}</b></span>`
-      + ids.map((id) => { const s = this._store(id); return `<button class="nqb ${this._lastNear === id ? "on" : ""}" style="--c:${esc(s.color || "var(--primary-color)")};--tc:${elTextOn(s.color || "#03a9f4")}" data-act="near-pick" data-id="${esc(id)}">${esc(s.name)}</button>`; }).join("");
+      + ids.map((id) => { const s = this._store(id); return `<button class="nqb ${this._lastNear === id ? "on" : ""}" style="--c:${esc(s.color || "var(--primary-color)")};--tc:${elTextOn(s.color || "#03a9f4")}" data-act="near-pick" data-id="${esc(id)}">${esc(s.name)}${fav === id ? ` <span class="nqf" title="${en ? "your usual choice here" : "hier meistens gewählt"}">🧠</span>` : ""}</button>`; }).join("");
+  }
+  // 🧠 Wahl pro Ort merken (nur auf diesem Gerät): „Ort“ = welche Geschäfte gerade zusammen in Reichweite sind.
+  // Gemerkt wird, wie oft du dort welches Geschäft gewählt hast – das häufigste (bei Gleichstand das zuletzt gewählte) wird vorgewählt.
+  _nearKey(ids) { return [...ids].sort().join("|"); }
+  _nearMem() {
+    try { const m = JSON.parse(localStorage.getItem("einkaufsliste_nearpick") || "{}"); return m && typeof m === "object" ? m : {}; } catch (_) { return {}; }
+  }
+  _nearFav(ids) {
+    const e = this._nearMem()[this._nearKey(ids)];
+    if (!e?.n) return null;
+    let best = null;
+    for (const id of ids) {
+      const n = Number(e.n[id]) || 0;
+      if (n && (!best || n > best.n || (n === best.n && e.last === id))) best = { id, n };
+    }
+    return best?.id || null;
+  }
+  _rememberNear(ids, id) {
+    if (!ids || ids.length < 2 || !ids.includes(id)) return;
+    const m = this._nearMem(); const k = this._nearKey(ids);
+    const e = m[k] && m[k].n ? m[k] : { n: {} };
+    e.n[id] = (Number(e.n[id]) || 0) + 1; e.last = id; e.t = Date.now();
+    m[k] = e;
+    const keys = Object.keys(m); // höchstens 30 Orte merken, die ältesten fliegen raus
+    if (keys.length > 30) keys.sort((a, b) => (m[a].t || 0) - (m[b].t || 0)).slice(0, keys.length - 30).forEach((x) => delete m[x]);
+    try { localStorage.setItem("einkaufsliste_nearpick", JSON.stringify(m)); } catch (_) { /* egal */ }
   }
   _pickNear(id) {
     if (!this._store(id)) return;
+    this._rememberNear(this._nearChoices, id);
     this._nearPick = id;
     this._lastNear = id;
     this._tab = id;
@@ -15323,7 +15355,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         break;
       case "tab":
         this._tab = el.dataset.tab;
-        if ((this._nearChoices || []).includes(this._tab)) { this._nearPick = this._tab; this._lastNear = this._tab; this._renderNearAsk(); } // Reiter antippen zählt auch als Antwort
+        if ((this._nearChoices || []).includes(this._tab)) { this._rememberNear(this._nearChoices, this._tab); this._nearPick = this._tab; this._lastNear = this._tab; this._renderNearAsk(); } // Reiter antippen zählt auch als Antwort
         this._storeManual = false; // Geschäft kommt jetzt vom Reiter
         this._seenSnap = { ...(this._mySeen() || {}) };
         this._renderAll();

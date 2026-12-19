@@ -420,7 +420,7 @@ Everything works in the visual editor. For YAML fans:
 | `show_recipes` | `true` | show the chef's hat |
 | `show_settings` | `true` | show the gear (e.g. off for a kids' tablet) |
 | `compact` | `false` | smaller rows without extra info |
-| `auto_store` | `true` | jump to the store you are at (if several stores are in range, e.g. Aldi and dm in the same building, the card asks at the top “📍 Which store are you in?”; the choice stays until you leave the place) |
+| `auto_store` | `true` | jump to the store you are at (if several stores are in range, e.g. Aldi and dm in the same building, the card asks at the top “📍 Which store are you in?”; the choice stays until you leave the place and is remembered per place on the device: what you usually pick there is pre-selected next time 🧠) |
 | `language` | `auto` | `auto` = like Home Assistant, `de` or `en` |
 
 </details>

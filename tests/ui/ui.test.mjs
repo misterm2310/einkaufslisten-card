@@ -726,6 +726,26 @@ check("Zwei Geschäfte: wackliges GPS springt nicht um", r.stay, JSON.stringify(
 check("Zwei Geschäfte: Antippen wählt den Laden, Frage weg, Wahl bleibt", r.picked.near && r.picked.tab && r.picked.hidden && r.keepPick, JSON.stringify(r));
 check("Nur ein Geschäft: keine Frage", r.single.near && r.single.hidden, JSON.stringify(r));
 
+// 35c) 🧠 Wahl pro Ort merken: was dort meistens gewählt wird, ist beim nächsten Mal vorgewählt (Frage bleibt)
+r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const [a,b]=[d.stores[0],d.stores[1]]; const keepA={...a}, keepB={...b}; const keepGeo=d.geo, keepRad=d.settings.geo_radius, keepCfg=c._config, keepTab=c._tab;
+  const states=c._hass.states; const uid=c._hass.user?.id || "u1"; c._hass.user = c._hass.user || { id: uid };
+  const at=(lat)=>{ states["person.test"]={entity_id:"person.test", state:"not_home", last_changed:new Date().toISOString(), attributes:{user_id:uid, latitude:lat, longitude:7.30000}}; };
+  try { localStorage.removeItem("einkaufsliste_nearpick"); } catch (_) {}
+  a.zones=[]; a.zone=null; b.zones=[]; b.zone=null; d.settings.geo_radius=50;
+  d.geo={ [a.id]:{ points:[{b:null, lat:52.10000, lon:7.3}], missing:[], waiting:[] }, [b.id]:{ points:[{b:null, lat:52.10010, lon:7.3}], missing:[], waiting:[] } };
+  c._config={...keepCfg, auto_store:true}; const sr=c.shadowRoot; const bar=()=>sr.getElementById("nearAsk");
+  const visit=async()=>{ c._lastNear=null; c._nearPick=null; c._nearLostAt=0; at(52.10002); c._autoStore(); await new Promise(r=>setTimeout(r,20)); };
+  await visit(); const before=c._lastNear===a.id; bar().querySelector(`[data-id="${b.id}"]`).click(); // 1× b gewählt
+  await visit(); const fav={ near:c._lastNear===b.id, tab:c._tab===b.id, shown:!bar().hidden, brain:!!bar().querySelector(`[data-id="${b.id}"] .nqf`), on:bar().querySelector(`[data-id="${b.id}"]`)?.classList.contains("on") };
+  bar().querySelector(`[data-id="${a.id}"]`).click(); bar().querySelector(`[data-id="${a.id}"]`); // jetzt 1:1, zuletzt a → a vorne
+  await visit(); const tie=c._lastNear===a.id;
+  delete states["person.test"]; d.geo=keepGeo; Object.assign(a,keepA); Object.assign(b,keepB); d.settings.geo_radius=keepRad; c._config=keepCfg; c._lastNear=null; c._nearPick=null; c._nearChoices=[]; c._tab=keepTab; c._renderNearAsk(); c._renderAll();
+  try { localStorage.removeItem("einkaufsliste_nearpick"); } catch (_) {}
+  return { before, fav, tie }; });
+check("Wahl merken: ohne Gedächtnis das nächste Geschäft", r.before, JSON.stringify(r));
+check("Wahl merken: beim nächsten Mal vorgewählt, Knopf leuchtet mit 🧠, Frage bleibt", r.fav.near && r.fav.tab && r.fav.shown && r.fav.brain && r.fav.on, JSON.stringify(r));
+check("Wahl merken: Gleichstand = zuletzt gewählt", r.tie, JSON.stringify(r));
+
 // 36) 🌐 OpenStreetMap-Suche (Issue #30): „Suche läuft“ bleibt als Seite stehen, Treffer auf derselben Seite, Antippen übernimmt
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const st=d.stores[1]; const keep={...st}; const ws=c._ws; const calls=[]; let release;
   c._ws=async(m)=>{ calls.push(m); if (m.type==="einkaufsliste/hours/search") { await new Promise(r=>{release=r;}); return { results:[{name:"Coop",place:"Lugano",address:"Via Nassa 22, 6900 Lugano",distance_km:0,raw:"Mo-Sa 08:00-18:30; Su,PH off",hours:[[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],null]}] }; } return {}; };
