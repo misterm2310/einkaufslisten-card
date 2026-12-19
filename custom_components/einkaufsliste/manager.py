@@ -5516,6 +5516,44 @@ class EinkaufslisteManager:
         entry = self.add_group(kind, name, color, icon)
         return {"created": True, "id": entry["id"], "name": entry["name"]}
 
+    def service_recipes(self, name: str | None = None, week: bool = False) -> list[dict[str, Any]]:
+        """📖 Für die Aktion get_recipes: Rezepte in lesbarer Form (Namen statt IDs) – nichts wird geändert.
+
+        name = Rezept-Name oder ID; passt ein Name genau, kommt nur dieses Rezept, sonst alle, die das Wort enthalten.
+        week = nur die Rezepte aus „📅 Diese Woche“.
+        """
+        recipes = [r for r in self.recipes if not week or r.get("plan") == "week"]
+        wanted = (_clean(name) or "").lower()
+        if wanted:
+            exact = [r for r in recipes if r["id"] == (_clean(name) or "") or r["name"].lower() == wanted]
+            recipes = exact or [r for r in recipes if wanted in r["name"].lower()]
+        out = []
+        for r in recipes:
+            group = next((g for g in self.recipe_groups if g["id"] == r.get("group")), None)
+            ingredients = []
+            for i in r.get("items", []):
+                text = " ".join(x for x in (i.get("quantity"), i["name"]) if x)
+                if i.get("note"):
+                    text += f" ({i['note']})"
+                ingredients.append({"name": i["name"], "quantity": i.get("quantity") or None, "note": i.get("note") or None, "text": text})
+            steps = str(r.get("steps") or "").strip()
+            out.append({
+                "id": r["id"],
+                "name": r["name"],
+                "servings": r.get("servings"),
+                "servings_unit": r.get("servings_unit") or "persons",
+                "minutes": r.get("minutes"),
+                "group": group["name"] if group else None,
+                "plan": r.get("plan") or None,
+                "source": r.get("source"),
+                "ingredients": ingredients,
+                "ingredients_text": "\n".join(x["text"] for x in ingredients),
+                "steps": steps,
+                "step_list": [ln.strip() for ln in re.split(r"\n+", steps) if ln.strip()],
+                "photo": recipe_photo_key(r["id"]) in self.photos,
+            })
+        return out
+
     def service_items(self, status: str, store_id: str | None = None) -> list[dict[str, Any]]:
         """📋 Für die Aktion get_items: die Liste in lesbarer Form (Namen statt IDs) – nichts wird geändert."""
         def store_name(sid: str | None) -> str | None:

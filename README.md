@@ -449,6 +449,7 @@ Alles geht im visuellen Editor. Für YAML-Fans:
 | `einkaufsliste.add_category` | 🗂️ Kategorie anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts |
 | `einkaufsliste.add_recipe` | alle Zutaten eines Rezepts auf die Liste (`name`) |
 | `einkaufsliste.create_recipe` | 🍳 **neues Rezept** in der Kochmütze anlegen (ab 2.76.33-beta.5): `name`, `ingredients` (eine Zutat pro Zeile, z. B. „200 g Mehl“, oder mit Komma), `steps`, `servings`, `group` (Gruppen-Name, z. B. „Fisch“), `image` (Bild-Link) – oder einfach `url` = Rezept-Link, dann wird alles von der Seite gelesen (eigene Felder gewinnen). Antwort: `recipe_id`, `name`, `ingredients` (Anzahl), `photo`. Gibt es den Namen schon, kommt ein Fehler |
+| `einkaufsliste.get_recipes` | 📖 **Rezepte auslesen** (ab 2.76.33-beta.7), ändert nichts: optional `name` (Rezept-Name oder ein Teil davon, z. B. „Lachs“; passt ein Name genau, kommt nur dieses Rezept) und `week: true` (nur „📅 Diese Woche“). Antwort: `count` und `recipes` – pro Rezept `name`, `servings`, `minutes`, `group`, `ingredients` (je `name`, `quantity`, `note`, `text`), `ingredients_text` (eine Zutat pro Zeile), `steps` (Text) und `step_list` (einzelne Schritte), `source` (Original-Link) und `image` (Link aufs Rezept-Foto, gilt **eine Stunde**, ohne Foto leer; `image_url` = derselbe Link mit Server-Adresse, wenn HA seine Adresse kennt) |
 | `einkaufsliste.check_item` | Artikel abhaken (`name`, optional `store`) |
 | `einkaufsliste.remove_item` | Artikel löschen (`name`, optional `store`; mit `all: true` alle Artikel mit dem Namen statt nur den ersten) |
 | `einkaufsliste.cleanup` | jetzt aufräumen, mit `force: true` alles abhaken |
@@ -502,6 +503,25 @@ actions:
       servings: 2
       group: Fisch
     response_variable: rezept   # rezept.recipe_id = die neue Rezept-ID
+```
+
+```yaml
+# Beispiel: Sprachassistent liest ein Rezept vor (get_recipes liest nur, ändert nichts)
+actions:
+  - action: einkaufsliste.get_recipes
+    data:
+      name: Lachs        # leer lassen = alle Rezepte · week: true = nur „Diese Woche“
+    response_variable: rezepte
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: media_player.kueche
+      message: >-
+        {% set r = rezepte.recipes[0] %}
+        {{ r.name }} für {{ r.servings }}. Du brauchst: {{ r.ingredients | map(attribute='text') | join(', ') }}.
+        {{ r.step_list | join(' ') }}
+# Bild im Tablet-Pop-up: {{ rezepte.recipes[0].image }} (Link gilt eine Stunde)
 ```
 
 <details><summary><b>📬 Eigene Angebote melden (z. B. für die Schweiz)</b></summary>

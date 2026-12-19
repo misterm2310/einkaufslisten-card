@@ -15,6 +15,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.typing import ConfigType
 
 from . import errors as error_log
@@ -101,6 +102,13 @@ SCHEMA_CREATE_RECIPE = vol.All(
         }
     ),
     cv.has_at_least_one_key("name", "url"),
+)
+# 📖 Rezepte auslesen: alle, nach Name (oder Teil davon) oder nur „Diese Woche“
+SCHEMA_GET_RECIPES = vol.Schema(
+    {
+        vol.Optional("name"): cv.string,
+        vol.Optional("week", default=False): cv.boolean,
+    }
 )
 _EMPTY = ("", "none", "null", "unknown", "unavailable")  # leere Vorlagen-Werte wie {{ none }}
 
@@ -354,6 +362,20 @@ def _register_services(hass: HomeAssistant) -> None:
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
 
+    async def get_recipes(call: ServiceCall) -> ServiceResponse:
+        """📖 Rezepte auslesen (nur lesen) – mit Zutaten, Zubereitung und Bild-Link (gilt eine Stunde)."""
+        from .recipe_share import recipe_photo_link  # noqa: PLC0415
+
+        recipes = _get_manager(hass).service_recipes(call.data.get("name"), call.data["week"])
+        try:
+            base = get_url(hass)
+        except NoURLAvailableError:
+            base = None
+        for r in recipes:
+            r["image"] = recipe_photo_link(hass, r["id"]) if r["photo"] else None
+            r["image_url"] = f"{base}{r['image']}" if r["image"] and base else None
+        return {"count": len(recipes), "recipes": recipes}
+
     async def cleanup(call: ServiceCall) -> ServiceResponse:
         removed = _get_manager(hass).cleanup(
             force=call.data["force"], min_age_days=call.data.get("min_age_days")
@@ -389,6 +411,10 @@ def _register_services(hass: HomeAssistant) -> None:
         SCHEMA_CREATE_RECIPE,
         supports_response=SupportsResponse.OPTIONAL,
     )
+    hass.services.async_register(
+        DOMAIN, "get_recipes", get_recipes, SCHEMA_GET_RECIPES, supports_response=SupportsResponse.ONLY
+    )
+
     async def report_offers(call: ServiceCall) -> ServiceResponse:
         """📬 Angebote aus einer eigenen Automation annehmen (nichts geht ins Internet)."""
         try:

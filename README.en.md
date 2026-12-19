@@ -450,6 +450,7 @@ Everything works in the visual editor. For YAML fans:
 | `einkaufsliste.add_category` | 🗂️ creates a category (`name`, optional `icon`, `color`) – if the name already exists, nothing happens |
 | `einkaufsliste.add_recipe` | puts all ingredients of a recipe on the list (`name`) |
 | `einkaufsliste.create_recipe` | 🍳 creates a **new recipe** in the chef's hat (from 2.76.33-beta.5): `name`, `ingredients` (one per line, e.g. “200 g flour”, or comma separated), `steps`, `servings`, `group` (group name, e.g. “Fish”), `image` (image link) – or simply `url` = recipe link, then everything is read from the page (your own fields win). Response: `recipe_id`, `name`, `ingredients` (count), `photo`. If the name already exists, you get an error |
+| `einkaufsliste.get_recipes` | 📖 **reads recipes** (from 2.76.33-beta.7), changes nothing: optional `name` (recipe name or part of it, e.g. “salmon”; if a name matches exactly, only that recipe comes back) and `week: true` (only “📅 This week”). Response: `count` and `recipes` – per recipe `name`, `servings`, `minutes`, `group`, `ingredients` (each `name`, `quantity`, `note`, `text`), `ingredients_text` (one ingredient per line), `steps` (text) and `step_list` (single steps), `source` (original link) and `image` (link to the recipe photo, valid for **one hour**, empty without a photo; `image_url` = the same link with the server address, if HA knows its address) |
 | `einkaufsliste.check_item` | checks an item off (`name`, optional `store`) |
 | `einkaufsliste.remove_item` | deletes an item (`name`, optional `store`; with `all: true` every item with that name instead of only the first) |
 | `einkaufsliste.cleanup` | cleans up now; `force: true` checks off everything |
@@ -503,6 +504,25 @@ actions:
       servings: 2
       group: Fish
     response_variable: rezept   # rezept.recipe_id = the new recipe ID
+```
+
+```yaml
+# Example: a voice assistant reads out a recipe (get_recipes only reads, changes nothing)
+actions:
+  - action: einkaufsliste.get_recipes
+    data:
+      name: Salmon       # leave empty = all recipes · week: true = only “This week”
+    response_variable: rezepte
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: media_player.kitchen
+      message: >-
+        {% set r = rezepte.recipes[0] %}
+        {{ r.name }} for {{ r.servings }}. You need: {{ r.ingredients | map(attribute='text') | join(', ') }}.
+        {{ r.step_list | join(' ') }}
+# Image in a tablet pop-up: {{ rezepte.recipes[0].image }} (link valid for one hour)
 ```
 
 <details><summary><b>📬 Report your own offers (e.g. for Switzerland)</b></summary>

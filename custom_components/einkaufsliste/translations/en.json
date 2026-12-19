@@ -243,6 +243,20 @@
         }
       }
     },
+    "get_recipes": {
+      "name": "Get recipes",
+      "description": "Reads recipes from the chef's hat (read only) – e.g. for a voice assistant or a tablet pop-up. Per recipe: name, servings, group, ingredients with amounts, steps and a photo link that works for one hour.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Recipe name (or part of it). Empty = all recipes."
+        },
+        "week": {
+          "name": "Only this week",
+          "description": "On = only the recipes in \"This week\"."
+        }
+      }
+    },
     "cleanup": {
       "name": "Cleanup",
       "description": "Checks all open items that are old enough. Nothing is deleted.",

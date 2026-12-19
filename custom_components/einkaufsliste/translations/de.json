@@ -243,6 +243,20 @@
         }
       }
     },
+    "get_recipes": {
+      "name": "Rezepte auslesen",
+      "description": "Liest Rezepte aus der Kochmütze (nur lesen) – z. B. für einen Sprachassistenten oder ein Tablet-Pop-up. Pro Rezept: Name, Portionen, Gruppe, Zutaten mit Mengen, Zubereitung und ein Bild-Link, der eine Stunde gilt.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Rezept-Name (oder ein Teil davon). Leer = alle Rezepte."
+        },
+        "week": {
+          "name": "Nur diese Woche",
+          "description": "An = nur die Rezepte aus „Diese Woche“."
+        }
+      }
+    },
     "cleanup": {
       "name": "Aufräumen",
       "description": "Hakt jetzt alle offenen Artikel ab, die alt genug sind. Gelöscht wird nichts.",

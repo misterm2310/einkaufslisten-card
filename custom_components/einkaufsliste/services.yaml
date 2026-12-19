@@ -201,6 +201,17 @@ create_recipe:
         text:
           type: url
 
+get_recipes:
+  fields:
+    name:
+      example: "Lachs"
+      selector:
+        text:
+    week:
+      default: false
+      selector:
+        boolean:
+
 cleanup:
   fields:
     force:

@@ -2,9 +2,9 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33-beta.6";
+const EL_VERSION = "2.76.33-beta.7";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
-const EL_NEWS_VERSION = "2.76.33-beta.6"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
+const EL_NEWS_VERSION = "2.76.33-beta.7"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
 // Jeder Eintrag: icon, Farbe, [Titel de, en], Untertitel [de, en], Punkte [[de…], [en…]]
 const EL_GUIDE = [
@@ -449,6 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["📖 <b>Neue Aktion: Rezepte auslesen (#60):</b> Mit <code>einkaufsliste.get_recipes</code> holt sich eine Automation oder ein Sprachassistent die Rezepte aus der Kochmütze – mit Portionen, Gruppe, <b>Zutaten samt Mengen</b>, Zubereitung (als Text und Schritt für Schritt) und einem <b>Link aufs Rezept-Foto</b> (gilt eine Stunde, z. B. für ein Tablet-Pop-up). Alle Rezepte, nur eins per Name oder nur „📅 Diese Woche“. Es wird nichts geändert. Das Gegenstück zu <code>create_recipe</code>.",
+   "📖 <b>New action: read recipes (#60):</b> with <code>einkaufsliste.get_recipes</code> an automation or a voice assistant gets the recipes from the chef's hat – with servings, group, <b>ingredients with amounts</b>, steps (as text and step by step) and a <b>link to the recipe photo</b> (valid for one hour, e.g. for a tablet pop-up). All recipes, one by name or only “📅 This week”. Nothing is changed. The counterpart of <code>create_recipe</code>.", "beta.7"],
   ["🖼️ <b>Rezeptname mit farbigem Rahmen:</b> Artikel aus einem Rezept zeigen unten den Rezeptnamen (🍽️). Der hat jetzt einen <b>Rahmen in derselben Farbe wie der Streifen rechts</b> am Artikel – so siehst du auf einen Blick, welche Zutaten zu welchem Rezept gehören.",
    "🖼️ <b>Recipe name with a coloured frame:</b> items from a recipe show the recipe name (🍽️) below. It now has a <b>frame in the same colour as the stripe on the right</b> of the item – so you see at a glance which ingredients belong to which recipe.", "beta.6"],
   ["🍳 <b>Neue Aktion: Rezept anlegen (#59):</b> Mit <code>einkaufsliste.create_recipe</code> legt eine Automation oder ein Sprachassistent ein <b>neues Rezept</b> in der Kochmütze an – mit Name, Zutaten (eine pro Zeile, z. B. „200 g Mehl“), Zubereitung, Portionen, Gruppe und Bild-Link. Noch einfacher: nur einen <b>Rezept-Link</b> mitgeben, dann wird alles von der Seite gelesen, samt Foto. Die Aktion gibt die neue Rezept-ID zurück. Beispiel steht in der Anleitung unter „Für Automationen“.",
