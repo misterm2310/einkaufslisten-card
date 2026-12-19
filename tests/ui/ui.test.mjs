@@ -703,6 +703,29 @@ check("Ohne Zone: im Umkreis 50 m wird das Geschäft erkannt (auch „Jemand ist
 check("Ohne Zone: bei 30 m Umkreis zu weit weg", r.near30 === null, JSON.stringify(r));
 check("Geschäfte-Einstellungen: fünf Ordner, Feld-Überschriften, Ort gefunden, Umkreis-Auswahl", JSON.stringify(r.groups) === '["look","place","hours","list","scan"]' && /Ort gefunden/.test(r.line) && r.rad === "50" && r.labels.includes("Adresse") && r.labels.includes("Telefon"), JSON.stringify(r));
 
+// 35b) 🏬🏬 Zwei Geschäfte am selben Ort: Frage „In welchem Geschäft bist du?“, Wahl bleibt, kein Hin- und Herspringen
+r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const [a,b]=[d.stores[0],d.stores[1]]; const keepA={...a}, keepB={...b}; const keepGeo=d.geo, keepRad=d.settings.geo_radius, keepCfg=c._config, keepTab=c._tab;
+  const states=c._hass.states; const uid=c._hass.user?.id || "u1"; c._hass.user = c._hass.user || { id: uid };
+  const at=(lat)=>{ states["person.test"]={entity_id:"person.test", state:"not_home", last_changed:new Date().toISOString(), attributes:{user_id:uid, latitude:lat, longitude:7.30000}}; };
+  a.zones=[]; a.zone=null; b.zones=[]; b.zone=null; d.settings.geo_radius=50;
+  d.geo={ [a.id]:{ points:[{b:null, lat:52.10000, lon:7.3}], missing:[], waiting:[] }, [b.id]:{ points:[{b:null, lat:52.10010, lon:7.3}], missing:[], waiting:[] } };
+  c._config={...keepCfg, auto_store:true}; c._lastNear=null; c._nearPick=null; c._nearLostAt=0;
+  const sr=c.shadowRoot; const bar=()=>sr.getElementById("nearAsk");
+  at(52.10002); c._autoStore(); await new Promise(r=>setTimeout(r,30)); // näher an a
+  const first={ near:c._lastNear===a.id, tab:c._tab===a.id, shown:!bar().hidden, btns:[...bar().querySelectorAll('[data-act="near-pick"]')].map(x=>x.dataset.id), q:bar().textContent };
+  at(52.10009); c._autoStore(); const stay=c._lastNear===a.id; // GPS wackelt Richtung b: bleibt bei a
+  bar().querySelector(`[data-id="${b.id}"]`).click(); await new Promise(r=>setTimeout(r,30));
+  const picked={ near:c._lastNear===b.id, tab:c._tab===b.id, hidden:bar().hidden };
+  at(52.10001); c._autoStore(); const keepPick=c._lastNear===b.id && bar().hidden; // wieder näher an a: Wahl bleibt
+  d.geo={ [a.id]:{ points:[{b:null, lat:52.10000, lon:7.3}], missing:[], waiting:[] } }; c._nearPick=null; c._lastNear=null; at(52.10002); c._autoStore();
+  const single={ near:c._lastNear===a.id, hidden:bar().hidden };
+  delete states["person.test"]; d.geo=keepGeo; Object.assign(a,keepA); Object.assign(b,keepB); d.settings.geo_radius=keepRad; c._config=keepCfg; c._lastNear=null; c._nearPick=null; c._nearChoices=[]; c._tab=keepTab; c._renderNearAsk(); c._renderAll();
+  return { first, stay, picked, keepPick, single }; });
+check("Zwei Geschäfte: nächstes gewählt + Frage mit beiden Knöpfen", r.first.near && r.first.tab && r.first.shown && r.first.btns.length === 2 && /In welchem Geschäft/.test(r.first.q), JSON.stringify(r));
+check("Zwei Geschäfte: wackliges GPS springt nicht um", r.stay, JSON.stringify(r));
+check("Zwei Geschäfte: Antippen wählt den Laden, Frage weg, Wahl bleibt", r.picked.near && r.picked.tab && r.picked.hidden && r.keepPick, JSON.stringify(r));
+check("Nur ein Geschäft: keine Frage", r.single.near && r.single.hidden, JSON.stringify(r));
+
 // 36) 🌐 OpenStreetMap-Suche (Issue #30): „Suche läuft“ bleibt als Seite stehen, Treffer auf derselben Seite, Antippen übernimmt
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const st=d.stores[1]; const keep={...st}; const ws=c._ws; const calls=[]; let release;
   c._ws=async(m)=>{ calls.push(m); if (m.type==="einkaufsliste/hours/search") { await new Promise(r=>{release=r;}); return { results:[{name:"Coop",place:"Lugano",address:"Via Nassa 22, 6900 Lugano",distance_km:0,raw:"Mo-Sa 08:00-18:30; Su,PH off",hours:[[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],null]}] }; } return {}; };

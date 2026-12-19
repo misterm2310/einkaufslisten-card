@@ -419,7 +419,7 @@ Alles geht im visuellen Editor. Für YAML-Fans:
 | `show_recipes` | `true` | Kochmütze anzeigen |
 | `show_settings` | `true` | Zahnrad anzeigen (z. B. fürs Kinder-Tablet aus) |
 | `compact` | `false` | kleinere Zeilen ohne Zusatz-Infos |
-| `auto_store` | `true` | automatisch zum Geschäft springen, bei dem man gerade ist |
+| `auto_store` | `true` | automatisch zum Geschäft springen, bei dem man gerade ist (sind mehrere Geschäfte in Reichweite, z. B. Aldi und dm im selben Gebäude, fragt die Karte oben „📍 In welchem Geschäft bist du?“; die Wahl gilt, bis man den Ort verlässt) |
 | `language` | `auto` | `auto` = wie Home Assistant, `de` oder `en` |
 
 </details>
