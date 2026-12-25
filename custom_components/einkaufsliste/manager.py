@@ -4971,11 +4971,18 @@ class EinkaufslisteManager:
         return self.holidays
 
     @callback
+    def _hourly_expire(self, _now: datetime) -> None:
+        """⌛ Jede Stunde Abgelaufenes wegräumen. @callback: läuft im Event-Loop (ein Lambda liefe in einem Thread, #62)."""
+        self.expire_offers()
+        self.expire_gone()
+        self.prune_offers_ext()
+
+    @callback
     def async_start_scheduler(self) -> None:
         self._restore_timers()
         self.expire_offers()
         self.expire_gone()  # ❌ verpasst (HA war aus)? Gleich nachholen
-        self._unsub_offer_exp = async_track_time_interval(self.hass, lambda now: (self.expire_offers(), self.expire_gone(), self.prune_offers_ext()), timedelta(hours=1))
+        self._unsub_offer_exp = async_track_time_interval(self.hass, self._hourly_expire, timedelta(hours=1))
         self._unsub_holidays = async_track_time_interval(self.hass, self._holidays_tick, timedelta(hours=6))
         async_at_started(self.hass, self._holidays_tick)  # 🎌 erst wenn HA ganz gestartet ist (vorher fehlen die Kalender)
         async_at_started(self.hass, self.schedule_geo)  # 📍 fehlende Punkte zu Adressen nachschlagen

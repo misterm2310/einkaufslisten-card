@@ -10,12 +10,13 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.einkaufsliste.const import DOMAIN
+from custom_components.einkaufsliste.const import DOMAIN, SIGNAL_UPDATED
 
 TZ = "Europe/Berlin"
 
@@ -5935,3 +5936,30 @@ async def test_menge_merken_aus(hass: HomeAssistant, setup, hass_ws_client) -> N
     m.set_checked(it["id"], True)
     m.add_favorites()
     assert m.get_item(it["id"])["quantity"] == "1x"
+
+
+# ---------------------------------------------------------------- 🐛 Beta 2.76.34-beta.1
+async def test_stuendliches_aufraeumen_im_event_loop(hass: HomeAssistant, setup, freezer) -> None:
+    """🐛 #62: Der stündliche Job (abgelaufene Angebote, „war nicht da“, gemeldete Angebote) läuft im Event-Loop.
+    In einem Thread bricht HA bei async_dispatcher_send ab – dann fehlt der Rest des Aufräumens und die Karten erfahren nichts."""
+    m = mgr(hass)
+    start = datetime(2026, 9, 22, 18, 0, tzinfo=tz())
+    freezer.move_to(start)
+    m.async_stop()
+    m.async_start_scheduler()
+    angebot = m.add_item("Joghurt")
+    angebot["offer"] = {"to": "2026-09-20"}
+    weg = m.add_item("Hefe")
+    weg["gone_at"] = (start - timedelta(days=m.GONE_DAYS + 1)).isoformat()
+    m.offers_ext["test"] = [{"name": "Butter", "to": "2026-09-20"}]
+    meldungen = []
+    unsub = async_dispatcher_connect(hass, SIGNAL_UPDATED, callback(lambda: meldungen.append(1)))
+    ziel = start + timedelta(hours=1, seconds=1)
+    freezer.move_to(ziel)
+    async_fire_time_changed(hass, ziel)
+    await hass.async_block_till_done()
+    unsub()
+    assert angebot["offer"].get("expired")
+    assert m.get_item(weg["id"])["checked"] is True
+    assert "test" not in m.offers_ext
+    assert len(meldungen) >= 3  # jede der drei Änderungen kommt bei den Karten an

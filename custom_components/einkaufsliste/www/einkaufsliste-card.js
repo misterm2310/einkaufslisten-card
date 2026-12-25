@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.33";
+const EL_VERSION = "2.76.34-beta.1";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -448,7 +448,10 @@ function elVerCmp(a, b) {
 // 🧪 „Neu in dieser Beta“: immer die höchste Beta-Nummer oben – egal, ob ein Eintrag oben oder unten eingefügt wurde
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
-const EL_BETA_NEWS = [];
+const EL_BETA_NEWS = [
+  ["🐛 <b>Stündliches Aufräumen repariert (#62):</b> Einmal pro Stunde räumt die Einkaufsliste abgelaufene Angebote und alte „war nicht da“-Artikel weg. Lief dabei etwas ab, meldete Home Assistant einen Fehler im Protokoll („async_dispatcher_send from a thread other than the event loop“) und brach das Aufräumen ab. Jetzt läuft es sauber durch. Danke an Murmelbaerchen69!",
+   "🐛 <b>Hourly clean-up fixed (#62):</b> once an hour the shopping list clears expired offers and old “wasn't there” items. If something expired, Home Assistant logged an error (“async_dispatcher_send from a thread other than the event loop”) and stopped the clean-up. Now it runs through properly. Thanks to Murmelbaerchen69!", "beta.1"],
+];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
   offers: "#d81b60", recalls: "#e65100", timernotify: "#00897b", spend: "#3949ab", prices: "#2e7d32", cards: "#00acc1", notetpl: "#6d4c41", aicook: "#5e35b1", qtymem: "#5c6bc0", autoshop: "#7cb342", mascot: "#f9a825", labels: "#546e7a",
