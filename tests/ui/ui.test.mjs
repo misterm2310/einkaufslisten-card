@@ -1481,6 +1481,71 @@ check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
   check("🖼️ keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
   await ctx.close();
 }
+// ✂️ Mehrere Artikel auf einmal: nur als Vorschlag, ✔ trägt weiter genau einen Artikel ein
+{
+  const ctx = await b.newContext({ viewport: { width: 452, height: 520 } });
+  const m = await ctx.newPage();
+  await m.route("**/einkaufsliste_files/*.json*", (x) => x.fulfill({ path: path.join(root, "custom_components/einkaufsliste/www", new URL(x.request().url()).pathname.split("/").pop()) })); // Startliste wie in Home Assistant
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  const mm = await m.evaluate(`(async () => { const c=document.querySelector('#c1'), h=c.shadowRoot, inp=h.getElementById("inName"); const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+    let calls=[], fail=null; c._ws=async(x)=>{ if (x.type==="einkaufsliste/item/add") { if (x.name===fail) throw new Error("nein"); calls.push(x); } return {}; };
+    const type=(t)=>{ inp.value=t; inp.dispatchEvent(new Event("input",{bubbles:true})); return h.querySelector(".multiadd")?.textContent || null; };
+    const go=async()=>{ calls=[]; h.querySelector(".multiadd").click(); await wait(150); return calls.map((x)=>x.name+(x.quantity?"|"+x.quantity:"")); };
+    const out={};
+    out.none=[type("Milch"), type("1,5 l Milch"), type("Milch,"), type("Pizza Salami"), type("rote Zwiebeln"), type("Blätterteig glutenfrei"), type("2 Packungen Butter"), type("Joghurt mit Vanille"), type("Schwarze Hose")];
+    out.chip=type("Milch, 6 Eier und 1,5 l Saft; milch"); out.add=await go(); out.empty=inp.value;
+    const words=(t)=>(type(t)||"").replace(/^.*?: ?/,""); // 🎤 ohne Beistrich diktiert
+    out.words=[words("Milch Brot und 6 Eier"), words("milch brot eier"), words("Rote Zwiebeln Milch"), words("zwei Liter Milch eine Packung Butter Joghurt mit Vanille"), words("Blätterteig glutenfrei Haselnüsse Erbsen TK")];
+    type("Milch Brot Eier"); out.wadd=await go();
+    type("Sandwichscheiben, Weizen"); calls=[]; h.getElementById("addForm").requestSubmit(); await wait(150); out.single=calls.map((x)=>x.name);
+    type("Milch, Brot, Eier"); fail="Brot"; out.part=await go(); out.rest=inp.value; fail=null;
+    h.getElementById("inQty").value="2"; out.qty=type("Milch, Brot"); h.getElementById("inQty").value="";
+    type(""); inp.focus(); const dt=new DataTransfer(); dt.setData("text/plain","Milch\\nBrot\\n\\nEier\\n"); inp.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,composed:true,cancelable:true})); out.paste=inp.value;
+    type("<b>x</b>, Brot"); out.html=h.querySelectorAll(".multiadd b").length;
+    return out; })()`);
+  check("✂️ kein Vorschlag bei einem Artikel", mm.none.every((x) => x === null), JSON.stringify(mm.none));
+  check("✂️ Vorschlag zeigt die einzelnen Artikel", /Milch · 6 Eier · 1,5 l Saft$/.test(mm.chip || ""), mm.chip);
+  check("✂️ trägt alle einzeln mit Menge ein und leert das Feld", mm.add.length === 3 && mm.add[0] === "Milch" && mm.add[1] === "Eier|6" && /^Saft\|1,5 l$/i.test(mm.add[2]) && mm.empty === "", JSON.stringify(mm));
+  check("✂️ ✔ lässt „Sandwichscheiben, Weizen“ ein Artikel sein", mm.single.join() === "Sandwichscheiben, Weizen", JSON.stringify(mm.single));
+  check("🎤 ohne Beistrich diktiert: an bekannten Produkten getrennt", mm.words.join(" | ") === "Milch · Brot · 6 Eier | milch · brot · eier | Rote Zwiebeln · Milch | 2 Liter Milch · 1 Packung Butter · Joghurt mit Vanille | Blätterteig glutenfrei · Haselnüsse · Erbsen TK", JSON.stringify(mm.words));
+  check("🎤 ohne Beistrich diktiert: trägt alle einzeln ein", mm.wadd.join() === "Milch,Brot,Eier", JSON.stringify(mm.wadd));
+  check("✂️ Fehler: der Rest bleibt im Feld", mm.part.join() === "Milch,Eier" && mm.rest === "Brot", JSON.stringify([mm.part, mm.rest]));
+  check("✂️ kein Vorschlag, wenn eine Menge eingetragen ist", mm.qty === null, mm.qty);
+  check("✂️ mehrzeilige Liste einfügen", mm.paste === "Milch, Brot, Eier", mm.paste);
+  check("✂️ Namen werden nicht als HTML gelesen", mm.html === 0, String(mm.html));
+  if (process.env.EL_SHOT_MULTI) { await m.evaluate(`(() => { const i=document.querySelector('#c1').shadowRoot.getElementById("inName"); i.value="Milch, 6 Eier und rote Zwiebeln"; i.dispatchEvent(new Event("input",{bubbles:true})); })()`); await m.screenshot({ path: process.env.EL_SHOT_MULTI }); }
+  check("✂️ keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
+// 👆 Rezeptname am Artikel springt zum Rezept
+{
+  const ctx = await b.newContext({ viewport: { width: 452, height: 900 }, deviceScaleFactor: 2 });
+  const m = await ctx.newPage();
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  await m.evaluate(`(async () => { const c=document.querySelector('#c1'); const d=c._data; const t=new Date().toISOString();
+    d.recipe_groups=[{id:"g1",name:"Pasta",color:"#e65100",icon:"mdi:pasta"}];
+    const rec=(id,name,x={})=>({id,name,items:[{name:"Salz"}],steps:"Kochen.",heat:[],...x});
+    d.recipes=[...Array.from({length:12},(_,n)=>rec("f"+n,"Auflauf "+n)), rec("rA","Lasagne",{group:"g1",plan:"week",nutrition:{kcal:898}}), rec("rB","Gemüsesuppe"), rec("rC","Pizza")];
+    const base=d.items[0]; const mk=(id,name,rid,x={})=>({...base,id,name,recipe_id:rid,added_at:t,...x});
+    d.items=[...d.items, mk("x1","Hackfleisch","rA"), mk("x2","Karotten","rB"), mk("x3","Käse","rC",{checked:true,checked_at:t})];
+    c._renderAll(); })()`);
+  await m.waitForTimeout(200);
+  const shot = async (n) => { if (process.env.EL_SHOT_DIR) await m.screenshot({ path: path.join(process.env.EL_SHOT_DIR, n) }); };
+  const state = () => m.evaluate(() => { const c = document.querySelector("#c1"), h = c.shadowRoot; const row = h.querySelector("#recipeList .marked"), box = row?.getBoundingClientRect();
+    return { view: c._view, marked: row?.dataset.id, seen: !!box && box.top >= 0 && box.bottom <= innerHeight, ids: [...h.querySelectorAll("#recipeList .recipe")].map((x) => x.dataset.id) }; });
+  await shot("liste.png");
+  await m.evaluate(() => { document.querySelector("#c1")._recipeFilter = "pizza"; }); // alter Suchtext darf das Ziel nicht verstecken
+  await m.locator('.item[data-id="x2"] .rchip').click(); await m.waitForTimeout(200);
+  let s = await state(); await shot("sprung.png");
+  check("👆 Rezeptname am Artikel: springt zum Rezept, markiert und sichtbar", s.view === "recipes" && s.marked === "rB" && s.seen && s.ids.length === 15, JSON.stringify(s));
+  s = await m.evaluate(() => { const c = document.querySelector("#c1"); c._data.items.forEach((i) => { i.checked = false; }); c._view = "list"; const tag = () => c.shadowRoot.querySelector('.item[data-id="x2"] .rchip')?.tagName;
+    c._shopMode = true; c._renderAll(); const shop = tag(); c._shopMode = false; c._config = { ...c._config, show_recipes: false }; c._renderAll(); return { shop, off: tag() }; });
+  check("👆 Rezeptname nur Anzeige im Laden-Modus und ohne Kochmütze", s.shop === "SPAN" && s.off === "SPAN", JSON.stringify(s));
+  check("👆 keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
 await b.close(); srv.close();
 if (fails) { console.log(`\n${fails} Prüfung(en) fehlgeschlagen`); process.exit(1); }
 console.log("\nAlles ok 🎉");

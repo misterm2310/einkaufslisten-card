@@ -1532,6 +1532,46 @@ function splitQty(text) {
   }
   return { name: t, qty: null };
 }
+// ✂️ „Milch, Brot und 6 Eier“ -> einzelne Artikel. Nur Vorschlag zum Antippen: Kommas können auch zum Namen gehören
+// („Sandwichscheiben, Weizen“). Das Komma in „1,5 l Milch“ trennt nicht, „und“ nur in einer Aufzählung mit Komma.
+function splitItems(text) {
+  const t = String(text || "").replace(/(\d),(?=\d)/g, "$1\u0001");
+  if (!/[,;\n]/.test(t)) return [];
+  const seen = new Set();
+  return t.split(/[,;\n]+|\s+(?:und|and)\s+/i)
+    .map((x) => x.replace(/\u0001/g, ",").trim().replace(/\s+/g, " "))
+    .filter((x) => /[a-zäöüß]/i.test(x) && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+}
+// 🎤 Ohne Beistrich diktiert: „Milch Brot rote Zwiebeln“ -> einzelne Artikel. names = bekannte Produktnamen (klein),
+// known(text) = ist das ein Produkt? Kommt nur etwas zurück, wenn genug Teile bekannt sind (bei zwei beide, sonst ein Drittel).
+const ADJ_RX = /^(?:rot|gelb|grün|weiß|braun|schwarz|frisch|gerieben|gehackt|passiert|geschält|getrocknet|geräuchert|gemischt|gemahlen|glutenfrei|laktosefrei|zuckerfrei|fettarm|vegan|vegetarisch|griechisch|süß|sauer|saur|klein|groß|dünn|dick|neu|festkochend|mehlig|mehligkochend)(?:e|er|es|en)$/i;
+const JOIN_WORDS = new Set(["mit", "ohne", "für", "von", "vom", "zum", "zur", "aus", "in", "im", "am", "with", "without", "for", "of"]);
+const NUM_WORDS = { ein: "1", eine: "1", einen: "1", zwei: "2", drei: "3", vier: "4", fünf: "5", sechs: "6", sieben: "7", acht: "8", neun: "9", zehn: "10", zwölf: "12" };
+function splitWords(text, names, known) {
+  const t = String(text || "").trim().split(/\s+/), out = [];
+  if (t.length < 2 || t.length > 60) return [];
+  let cur = [], noun = false;
+  const done = () => { if (cur.length) out.push(cur.join(" ")); cur = []; noun = false; };
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i], low = w.toLowerCase(), next = t[i + 1] || "";
+    let n = Math.min(4, t.length - i);
+    while (n > 1 && !names.has(t.slice(i, i + n).join(" ").toLowerCase())) n--;
+    const isNoun = (x) => /^\p{Lu}/u.test(x) || names.has(x.toLowerCase());
+    if (n > 1) { if (noun) done(); cur.push(...t.slice(i, i + n)); noun = true; i += n - 1; } // „Pizza Salami“ kennt die Liste als Ganzes
+    else if (low === "und" || low === "and") done();
+    else if (/^[\d½¼¾⅓⅔⅛]/.test(w) || (NUM_WORDS[low] && next)) { if (noun) done(); cur.push(NUM_WORDS[low] || w); }
+    else if (!noun && cur.length && next && QTY_UNITS[low.replace(/\.+$/, "")]) cur.push(w); // „2 Packungen Butter“
+    else if (JOIN_WORDS.has(low)) { cur.push(w); noun = false; } // „Joghurt mit Vanille“
+    else if (noun && /^\p{Lu}{1,3}$/u.test(w)) cur.push(w); // „Erbsen TK“, „Batterien AAA“
+    else if (ADJ_RX.test(w) && next) { if (noun) done(); cur.push(w); } // gehört zum nächsten Wort, auch groß am Satzanfang
+    else if (isNoun(w)) { if (noun) done(); cur.push(w); noun = true; }
+    else { if (noun && /(?:e|er|es|en)$/.test(w) && isNoun(next)) done(); cur.push(w); } // „Blätterteig glutenfrei“ bleibt zusammen
+  }
+  done();
+  const parts = out.filter((x, i) => out.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
+  const hits = parts.filter((x) => known(splitQty(x).name)).length;
+  return parts.length > 1 && hits >= (parts.length === 2 ? 2 : Math.ceil(parts.length / 3)) ? parts : [];
+}
 // 📏 Einheit einer Menge („2 Dosen“ -> „Dose“, „3x“ -> „x“), null wenn unbekannt
 function unitOf(q) {
   const m = String(q ?? "").trim().replace(/\s+/g, " ").match(QTY_RX);
@@ -3426,6 +3466,7 @@ input:focus, select:focus, textarea:focus { border-color:var(--primary-color,#03
 .item[style*="--rc"] { box-shadow: inset -4px 0 0 var(--rc); }
 /* 🖼️ Rezeptname unter dem Artikel: Rahmen in derselben Farbe wie der Rezept-Streifen rechts (inset = Größe bleibt gleich) */
 .meta .rchip { border-radius:8px; padding:0 6px; box-shadow:inset 0 0 0 1.5px var(--rc, #888); }
+.meta button.rchip { font-family:inherit; font-size:inherit; line-height:inherit; border:0; cursor:pointer; text-align:left; } .meta button.rchip:not(.chip) { color:inherit; background:none; } /* 👆 Rezeptname antippen = zum Rezept */
 .item.done .meta .rchip { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--rc, #888) 60%, transparent); }
 .item .txt { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .item .qty { border:0; font:inherit; font-size:.85em; cursor:pointer; color:inherit; }
@@ -3796,6 +3837,7 @@ button:not(.primary):not(.on):not(.lgroup):not(.main):not(.sp-main) ha-icon[icon
 .offlink { text-decoration:none; margin-left:2px; }
 .offinfo { color:color-mix(in srgb, #e53935 70%, var(--primary-text-color)); font-weight:600; }
 #btnNewBarcode.plus::before { content:"+"; position:absolute; top:1px; right:4px; font:700 13px/1 Roboto,sans-serif; }
+.chip2.multiadd { border-style:dashed; text-align:left; white-space:normal; }
 .chip2.offsearch { border-style:dashed; } .chip2.offsearch ha-icon { color:#f9a825; }
 .recallhits { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
 .recallhit { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--error-color,#db4437) 10%, transparent); }
@@ -6827,8 +6869,11 @@ class EinkaufslisteCard extends HTMLElement {
     const typed = (splitQty(this.$("inName").value || "").name || "").trim();
     const offChip = this._data?.settings?.offers?.enabled && this._formMode !== "recipe" && typed.length >= 3
       ? `<button type="button" class="chip2 offsearch" data-act="offers-search" data-q="${esc(typed)}">🏷️ <span>Angebote für</span> „<span translate="no">${esc(typed)}</span>“ <span>anzeigen</span></button>` : "";
-    if (!list.length && !offChip) { box.hidden = true; box.innerHTML = ""; return; }
-    box.innerHTML = (list.length ? this._suggestChips(list, q, "suggest") : "") + offChip;
+    const multi = this._multiItems();
+    const multiChip = multi.length > 1
+      ? `<button type="button" class="chip2 multiadd" data-act="multi-add">✂️ <span>Einzeln eintragen:</span> <span translate="no">${multi.map(esc).join(" · ")}</span></button>` : "";
+    if (!list.length && !offChip && !multiChip) { box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = multiChip + (list.length ? this._suggestChips(list, q, "suggest") : "") + offChip;
     box.hidden = false;
   }
 
@@ -6950,7 +6995,12 @@ class EinkaufslisteCard extends HTMLElement {
       meta.push(`<span title="${esc(tip)}">✓ ${item.checked_by ? esc(this._who(item.checked_by)) : "automatisch"}</span>`);
     }
     const rgrp = recipe && this._rgroup(recipe.group);
-    if (recipe && v.recipe) meta.push(rgrp?.color ? `<span class="chip rchip" style="--c:${esc(rgrp.color)}">🍽️ ${esc(recipe.name)}</span>` : `<span class="rchip">🍽️ ${esc(recipe.name)}</span>`); // 🖼️ Rahmen in der Rezept-Farbe (wie der Streifen rechts)
+    if (recipe && v.recipe) { // 🖼️ Rahmen in der Rezept-Farbe (wie der Streifen rechts)
+      const cls = `${rgrp?.color ? "chip " : ""}rchip`, sty = rgrp?.color ? ` style="--c:${esc(rgrp.color)}"` : "";
+      const jump = c.show_recipes && !this._shopMode; // 👆 antippen = zum Rezept; im Laden-Modus nur Anzeige (dort soll niemand aus Versehen von der Liste springen)
+      meta.push(jump ? `<button type="button" class="${cls}"${sty} data-act="item-recipe" data-rid="${esc(recipe.id)}" title="Zum Rezept"><span translate="no">🍽️ ${esc(recipe.name)}</span></button>`
+        : `<span class="${cls}"${sty}>🍽️ ${esc(recipe.name)}</span>`);
+    }
     if (c.show_dates && v.cleanup && !this._shopMode && !gone) { // 🛒 im Laden-Modus nur das Wichtigste (❌ hat sein eigenes Datum)
       if (item.checked) {
         // (wer abgehakt hat, steht schon oben)
@@ -6977,6 +7027,21 @@ class EinkaufslisteCard extends HTMLElement {
         </div>
         ${(v.move && !item.checked && this._data.stores.length > 1) || offBtn || recallBtn ? `<div class="acts">${recallBtn}${offBtn}${v.move && !item.checked && this._data.stores.length > 1 ? `<button class="iconbtn" data-act="move" title="War aus – in anderes Geschäft"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>` : ""}</div>` : ""}
       </div>`;
+  }
+
+  // 👆 Vom Artikel zum Rezept: Kochmütze öffnen und genau dieses Rezept zeigen (blau markiert)
+  _gotoRecipe(id) {
+    if (!this._recipe(id)) { this._toast("Das Rezept gibt es nicht mehr."); return; }
+    this._recipeFilter = ""; // sonst könnte das Rezept weggefiltert sein
+    this._pickRecipe = null; this._planQueue = null; this._planTotal = 0;
+    this._menuId = null; this._editing = null;
+    this._view = "recipes";
+    this._renderAll();
+    const go = () => {
+      const row = this.shadowRoot.querySelector(`#recipeList .recipe[data-id="${id}"]`);
+      if (row) { row.scrollIntoView({ block: "center", behavior: "instant" }); this._knMark(row); }
+    };
+    requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
   }
 
   _menuHtml(item) {
@@ -11940,7 +12005,16 @@ ${(() => {
     if (elOvOpen()) return; // ein Fenster (z. B. Foto hinzufügen) kümmert sich selbst
     const item = [...(e.clipboardData?.items || [])].find((i) => i.kind === "file" && i.type.startsWith("image/"));
     const file = item?.getAsFile();
-    if (!file) return;
+    if (!file) {
+      // ✂️ Mehrzeilige Liste ins Namensfeld: Der Browser klebt die Zeilen sonst aneinander („MilchBrot“) – hier werden Kommas daraus
+      const inp = this.$("inName"), text = e.clipboardData?.getData("text/plain") || "";
+      if (e.composedPath()[0] === inp && this._formMode !== "recipe" && /\S[ \t]*[\r\n]+\s*\S/.test(text)) {
+        e.preventDefault();
+        inp.setRangeText(text.split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean).join(", "), inp.selectionStart, inp.selectionEnd, "end");
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      return;
+    }
     if (this._privacyOn()) return; // 🔒 Datenschutz an: Bilder aus der Zwischenablage werden nicht angenommen
     if (this._view === "recipe" && this._draft) {
       e.preventDefault();
@@ -15246,6 +15320,46 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
     await this._doAdd(msg);
   }
 
+  // ✂️ Mehrere Artikel im Namensfeld? Nicht bei Rezept-Zutaten und nicht, wenn Menge, Notiz, Foto oder Barcode zu EINEM Artikel gehören
+  _multiItems() {
+    if (this._formMode === "recipe" || this._pendingBarcode || this._newPhoto) return [];
+    if (["inQty", "inNote", "inOwn"].some((id) => this.$(id)?.value.trim())) return [];
+    const text = this.$("inName")?.value || "";
+    if (/[,;\n]/.test(text.replace(/\d,\d/g, ""))) return splitItems(text);
+    if (!/\S\s+\S/.test(text)) return [];
+    // 🎤 kein Komma: an bekannten Produkten erkennen, wo ein Artikel aufhört (eigene Artikel, Startliste, Kategorie-Wörterbuch)
+    const aliasNames = (this._data?.aliases || []).flatMap((a) => String(a.alias || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+    const names = new Set([...(this._data?.history || []), ...(this._data?.items || []), ...(EL_START || [])].map((x) => x.name.toLowerCase()).concat(aliasNames));
+    return splitWords(text, names, (x) => names.has(x.toLowerCase()) || !!guessCategory(x.toLowerCase(), this._data?.category_hints, this._data?.category_learned));
+  }
+
+  // ✂️ Alle einzeln eintragen (ohne Netz landen sie wie sonst in der Warteschlange). Was nicht geklappt hat, bleibt im Feld stehen.
+  async _addMulti() {
+    const names = this._multiItems();
+    if (names.length < 2 || this._multiBusy) return;
+    this._multiBusy = true;
+    const base = { type: "einkaufsliste/item/add", store_id: this._fixedStore || this._inStore() };
+    if (this._catManual && this.$("inCat").value) base.category_id = this.$("inCat").value; // sonst rät Home Assistant pro Artikel
+    if (this.$("inFor").value.trim()) base.for_whom = this.$("inFor").value.trim();
+    if (!base.store_id && this._inNotInTouched && !this.$("inNotIn").hidden) base.not_in = this._inNotInIds();
+    const rest = [];
+    let added = 0;
+    try {
+      for (const text of names) {
+        const sp = splitQty(text);
+        const msg = { ...base, name: sp.name };
+        if (sp.qty) msg.quantity = sp.bare ? sp.num : sp.qty;
+        const hist = this._data?.history?.find((x) => x.name.toLowerCase() === sp.name.toLowerCase()) || null;
+        if (msg.quantity && qtyOdd(msg.name, msg.quantity, hist) && !await elConfirm(`Wirklich ${msg.quantity} „${msg.name}“?${hist?.qty ? `\n\nZuletzt waren es ${hist.qty}.` : ""}`, { title: elT("Mengen-Check 🤔"), yes: elT("Ja, stimmt"), no: elT("Nein, ändern") })) { rest.push(text); continue; }
+        try { await this._ws(msg); added++; } catch (_) { rest.push(text); /* Meldung kam schon */ }
+      }
+    } finally { this._multiBusy = false; }
+    if (!rest.length) this._clearForm();
+    else { this.$("inName").value = rest.join(", "); this._renderSuggest(); this._updateTools(); this._renderList(); }
+    if (added && !rest.length) this._toast(`✅ ${added} Artikel eingetragen`);
+    this.$("inName").focus();
+  }
+
   async _doAdd(msg) {
     const name = msg.name;
     try {
@@ -15703,6 +15817,9 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         this._ws({ type: "einkaufsliste/note_templates/set", items: null })
           .then(() => { this._toast("📝 Wieder die Standard-Vorlagen"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
         break;
+      case "multi-add":
+        this._addMulti();
+        break;
       case "clear-form":
         this._clearForm();
         this._toast("🧽 Alles geleert");
@@ -15775,6 +15892,9 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         if (r) this._shareRecipe(r);
         break;
       }
+      case "item-recipe":
+        this._gotoRecipe(el.dataset.rid);
+        break;
       case "note-chip": {
         const n = this.$("inNote");
         n.value = el.dataset.v;
