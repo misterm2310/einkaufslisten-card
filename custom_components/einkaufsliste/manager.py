@@ -2749,10 +2749,13 @@ class EinkaufslisteManager:
             raise ValueError("Dieses Produkt gibt es nicht (mehr).")
         self._al_remove(key)
         for raw in aliases:
-            alias = " ".join(str(raw).split()).lower()[:40]
-            if not alias or alias == prod["name"].lower():
-                continue
-            self._al_add(alias, prod["name"], prod["note"])
+            # Kommagetrennte Eingabe als mehrere Spitznamen speichern.
+            # „Butter, Margarine“ muss mit beiden Begriffen gefunden werden.
+            for part in str(raw).split(","):
+                alias = " ".join(part.split()).lower()[:40]
+                if not alias or alias == prod["name"].lower():
+                    continue
+                self._al_add(alias, prod["name"], prod["note"])
         self._changed()
 
     def recipes_with(self, key: str) -> list[str]:
