@@ -3423,6 +3423,7 @@ input:focus, select:focus, textarea:focus { border-color:var(--primary-color,#03
 .item[style*="--rc"] { box-shadow: inset -4px 0 0 var(--rc); }
 /* 🖼️ Rezeptname unter dem Artikel: Rahmen in derselben Farbe wie der Rezept-Streifen rechts (inset = Größe bleibt gleich) */
 .meta .rchip { border-radius:8px; padding:0 6px; box-shadow:inset 0 0 0 1.5px var(--rc, #888); }
+.meta button.rchip { font-family:inherit; font-size:inherit; line-height:inherit; border:0; cursor:pointer; text-align:left; } .meta button.rchip:not(.chip) { color:inherit; background:none; } /* 👆 Rezeptname antippen = zum Rezept */
 .item.done .meta .rchip { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--rc, #888) 60%, transparent); }
 .item .txt { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .item .qty { border:0; font:inherit; font-size:.85em; cursor:pointer; color:inherit; }
@@ -6933,7 +6934,12 @@ class EinkaufslisteCard extends HTMLElement {
       meta.push(`<span title="${esc(tip)}">✓ ${item.checked_by ? esc(this._who(item.checked_by)) : "automatisch"}</span>`);
     }
     const rgrp = recipe && this._rgroup(recipe.group);
-    if (recipe && v.recipe) meta.push(rgrp?.color ? `<span class="chip rchip" style="--c:${esc(rgrp.color)}">🍽️ ${esc(recipe.name)}</span>` : `<span class="rchip">🍽️ ${esc(recipe.name)}</span>`); // 🖼️ Rahmen in der Rezept-Farbe (wie der Streifen rechts)
+    if (recipe && v.recipe) { // 🖼️ Rahmen in der Rezept-Farbe (wie der Streifen rechts)
+      const cls = `${rgrp?.color ? "chip " : ""}rchip`, sty = rgrp?.color ? ` style="--c:${esc(rgrp.color)}"` : "";
+      const jump = c.show_recipes && !this._shopMode; // 👆 antippen = zum Rezept; im Laden-Modus nur Anzeige (dort soll niemand aus Versehen von der Liste springen)
+      meta.push(jump ? `<button type="button" class="${cls}"${sty} data-act="item-recipe" data-rid="${esc(recipe.id)}" title="Zum Rezept"><span translate="no">🍽️ ${esc(recipe.name)}</span></button>`
+        : `<span class="${cls}"${sty}>🍽️ ${esc(recipe.name)}</span>`);
+    }
     if (c.show_dates && v.cleanup && !this._shopMode && !gone) { // 🛒 im Laden-Modus nur das Wichtigste (❌ hat sein eigenes Datum)
       if (item.checked) {
         // (wer abgehakt hat, steht schon oben)
@@ -6960,6 +6966,21 @@ class EinkaufslisteCard extends HTMLElement {
         </div>
         ${(v.move && !item.checked && this._data.stores.length > 1) || offBtn || recallBtn ? `<div class="acts">${recallBtn}${offBtn}${v.move && !item.checked && this._data.stores.length > 1 ? `<button class="iconbtn" data-act="move" title="War aus – in anderes Geschäft"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>` : ""}</div>` : ""}
       </div>`;
+  }
+
+  // 👆 Vom Artikel zum Rezept: Kochmütze öffnen und genau dieses Rezept zeigen (blau markiert)
+  _gotoRecipe(id) {
+    if (!this._recipe(id)) { this._toast("Das Rezept gibt es nicht mehr."); return; }
+    this._recipeFilter = ""; // sonst könnte das Rezept weggefiltert sein
+    this._pickRecipe = null; this._planQueue = null; this._planTotal = 0;
+    this._menuId = null; this._editing = null;
+    this._view = "recipes";
+    this._renderAll();
+    const go = () => {
+      const row = this.shadowRoot.querySelector(`#recipeList .recipe[data-id="${id}"]`);
+      if (row) { row.scrollIntoView({ block: "center", behavior: "instant" }); this._knMark(row); }
+    };
+    requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
   }
 
   _menuHtml(item) {
@@ -15757,6 +15778,9 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         if (r) this._shareRecipe(r);
         break;
       }
+      case "item-recipe":
+        this._gotoRecipe(el.dataset.rid);
+        break;
       case "note-chip": {
         const n = this.$("inNote");
         n.value = el.dataset.v;

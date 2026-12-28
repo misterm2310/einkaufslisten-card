@@ -1452,6 +1452,34 @@ check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
   check("🖼️ keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
   await ctx.close();
 }
+// 👆 Rezeptname am Artikel springt zum Rezept
+{
+  const ctx = await b.newContext({ viewport: { width: 452, height: 900 }, deviceScaleFactor: 2 });
+  const m = await ctx.newPage();
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  await m.evaluate(`(async () => { const c=document.querySelector('#c1'); const d=c._data; const t=new Date().toISOString();
+    d.recipe_groups=[{id:"g1",name:"Pasta",color:"#e65100",icon:"mdi:pasta"}];
+    const rec=(id,name,x={})=>({id,name,items:[{name:"Salz"}],steps:"Kochen.",heat:[],...x});
+    d.recipes=[...Array.from({length:12},(_,n)=>rec("f"+n,"Auflauf "+n)), rec("rA","Lasagne",{group:"g1",plan:"week",nutrition:{kcal:898}}), rec("rB","Gemüsesuppe"), rec("rC","Pizza")];
+    const base=d.items[0]; const mk=(id,name,rid,x={})=>({...base,id,name,recipe_id:rid,added_at:t,...x});
+    d.items=[...d.items, mk("x1","Hackfleisch","rA"), mk("x2","Karotten","rB"), mk("x3","Käse","rC",{checked:true,checked_at:t})];
+    c._renderAll(); })()`);
+  await m.waitForTimeout(200);
+  const shot = async (n) => { if (process.env.EL_SHOT_DIR) await m.screenshot({ path: path.join(process.env.EL_SHOT_DIR, n) }); };
+  const state = () => m.evaluate(() => { const c = document.querySelector("#c1"), h = c.shadowRoot; const row = h.querySelector("#recipeList .marked"), box = row?.getBoundingClientRect();
+    return { view: c._view, marked: row?.dataset.id, seen: !!box && box.top >= 0 && box.bottom <= innerHeight, ids: [...h.querySelectorAll("#recipeList .recipe")].map((x) => x.dataset.id) }; });
+  await shot("liste.png");
+  await m.evaluate(() => { document.querySelector("#c1")._recipeFilter = "pizza"; }); // alter Suchtext darf das Ziel nicht verstecken
+  await m.locator('.item[data-id="x2"] .rchip').click(); await m.waitForTimeout(200);
+  let s = await state(); await shot("sprung.png");
+  check("👆 Rezeptname am Artikel: springt zum Rezept, markiert und sichtbar", s.view === "recipes" && s.marked === "rB" && s.seen && s.ids.length === 15, JSON.stringify(s));
+  s = await m.evaluate(() => { const c = document.querySelector("#c1"); c._data.items.forEach((i) => { i.checked = false; }); c._view = "list"; const tag = () => c.shadowRoot.querySelector('.item[data-id="x2"] .rchip')?.tagName;
+    c._shopMode = true; c._renderAll(); const shop = tag(); c._shopMode = false; c._config = { ...c._config, show_recipes: false }; c._renderAll(); return { shop, off: tag() }; });
+  check("👆 Rezeptname nur Anzeige im Laden-Modus und ohne Kochmütze", s.shop === "SPAN" && s.off === "SPAN", JSON.stringify(s));
+  check("👆 keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
 await b.close(); srv.close();
 if (fails) { console.log(`\n${fails} Prüfung(en) fehlgeschlagen`); process.exit(1); }
 console.log("\nAlles ok 🎉");
