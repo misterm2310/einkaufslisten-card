@@ -31,6 +31,21 @@ const press = () => p.evaluate(`(${card}).shadowRoot.querySelector("ha-card").di
 const back = () => p.evaluate(`(() => { const c=${card}; let n=0; while(c._page && n++<6) c._pageBack(); document.querySelectorAll("[data-elov]").forEach(e=>e.remove()); })()`);
 await press();
 
+// 🏷️ Alias-Suche: Vorschlag wird priorisiert und Alias filtert auch abgehakte Produkte.
+r = await p.evaluate(`(() => {
+  const c=${card};
+  c._data.aliases=[{alias:"Butter, Margarine",name:"Sonnenblumen-Margarine",note:null}];
+  c._data.items.push({id:"alias-done",name:"Sonnenblumen-Margarine",note:null,checked:true,added_at:new Date().toISOString()});
+  c._data.catalog=[
+    {name:"Butterkäse",note:null,own_note:"",store_id:null,category_id:null},
+    {name:"Butterkekse",note:null,own_note:"",store_id:null,category_id:null}
+  ];
+  const suggestions=c._suggestList("butter").map(x=>x.name);
+  return {suggestions, aliasMatch:c._aliasMatches("Sonnenblumen-Margarine",null,"butter")};
+})()`);
+check("Spitzname Butter wird vor normalen Katalogtreffern vorgeschlagen", r.suggestions[0] === "Sonnenblumen-Margarine", JSON.stringify(r));
+check("Spitzname findet das Produkt auch bei erledigten Artikeln", r.aliasMatch === true, JSON.stringify(r));
+
 // 🏷️ Spitznamen müssen bei zwei sichtbaren Vorschlägen Vorrang vor normalen Katalogtreffern haben.
 // Auch ein alter, noch kommagetrennt gespeicherter Alias muss gefunden werden.
 r = await p.evaluate(`(() => {

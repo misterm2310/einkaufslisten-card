@@ -6635,6 +6635,20 @@ class EinkaufslisteCard extends HTMLElement {
     if (d.categories.some((c) => c.id === prevCat)) ct.value = prevCat;    this._syncInNotIn(); // 🚫 erst jetzt steht das Geschäft fest
   }
 
+  // 🏷️ Spitznamen passend zu genau diesem Produkt und seiner Notiz suchen.
+  _aliasMatches(name, note, query, { startsWith = false } = {}) {
+    const n = String(name || "").trim().toLowerCase();
+    const nt = String(note || "").trim().toLowerCase();
+    if (!query || query.length < 2) return false;
+    return (this._data?.aliases || []).some((a) =>
+      String(a.name || "").trim().toLowerCase() === n
+      && String(a.note || "").trim().toLowerCase() === nt
+      && String(a.alias || "").split(",").some((part) => {
+        const alias = part.trim().toLowerCase();
+        return startsWith ? alias.startsWith(query) : alias.includes(query);
+      }));
+  }
+
   // 🔎 Eigene Vorschläge beim Tippen (datalist klappt in der HA-App am Handy nicht)
   // Jede Variante aus der Liste (Menge, Notiz, für wen, Geschäft) ist ein eigener Vorschlag –
   // antippen übernimmt alles davon ins Formular.
@@ -6682,11 +6696,11 @@ class EinkaufslisteCard extends HTMLElement {
     }
     // 🏷️ Spitzname getippt („temp“ -> Tempos -> Taschentücher)
     if (q.length >= 2) for (const a of this._data.aliases || []) {
-      if (!String(a.alias || "").split(",").some((part) => part.trim().toLowerCase().startsWith(q)) || seenVariant.has(pkey(a.name, a.note))) continue;
+      if (!this._aliasMatches(a.name, a.note, q, { startsWith: true }) || seenVariant.has(pkey(a.name, a.note))) continue;
       const last = items.find((i) => !i.recipe_id && pkey(i.name, i.note) === pkey(a.name, a.note));
       seenVariant.add(pkey(a.name, a.note));
       names.add(a.name.toLowerCase());
-      cands.push({ sc: -0.25, name: a.name, alias: a.alias, item: last || { name: a.name, note: a.note || null, checked: true } });
+      cands.push({ sc: -1.5, name: a.name, alias: a.alias, item: last || { name: a.name, note: a.note || null, checked: true } });
     }
     // ✏️ Eigene Notiz getippt („9V“ -> Batterien mit dieser Notiz), auch wenn noch nie auf der Liste
     if (q.length >= 2) for (const [key, text] of Object.entries(this._data.own_notes || {})) {
@@ -7396,6 +7410,7 @@ class EinkaufslisteCard extends HTMLElement {
     const filter = (splitQty(typed).name || typed).trim().toLowerCase();
     const hit = (i) => i.name.toLowerCase().includes(filter) || (i.note || "").toLowerCase().includes(filter)
       || String(i.own_note || this._ownNote(i.name, i.note) || "").toLowerCase().includes(filter)
+      || this._aliasMatches(i.name, i.note, filter)
       || (filter.length >= 2 && (i.for_whom || "").toLowerCase().startsWith(filter));
     let done = items.filter((i) => i.checked);
     if (filter) done = done.filter(hit);
