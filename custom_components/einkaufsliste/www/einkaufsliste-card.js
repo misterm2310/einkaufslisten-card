@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.34";
+const EL_VERSION = "2.76.35-beta.1";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -6679,7 +6679,7 @@ class EinkaufslisteCard extends HTMLElement {
     }
     // 🏷️ Spitzname getippt („temp“ -> Tempos -> Taschentücher)
     if (q.length >= 2) for (const a of this._data.aliases || []) {
-      if (!a.alias.startsWith(q) || seenVariant.has(pkey(a.name, a.note))) continue;
+      if (!String(a.alias || "").toLowerCase().startsWith(q) || seenVariant.has(pkey(a.name, a.note))) continue;
       const last = items.find((i) => !i.recipe_id && pkey(i.name, i.note) === pkey(a.name, a.note));
       seenVariant.add(pkey(a.name, a.note));
       names.add(a.name.toLowerCase());
