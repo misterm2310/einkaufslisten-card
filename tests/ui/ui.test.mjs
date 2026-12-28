@@ -1430,6 +1430,51 @@ check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
   check("📷 Handy: keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
   await ctx.close();
 }
+// 🛒 „Auf der Liste“ und 🛍️ „Eingekauft“ in der Kochmütze
+{
+  const ctx = await b.newContext({ viewport: { width: 452, height: 900 }, deviceScaleFactor: 2 });
+  const m = await ctx.newPage();
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  await m.evaluate(`(async () => { const c=document.querySelector('#c1'); const d=c._data; const t=new Date().toISOString();
+    d.recipe_groups=[{id:"g1",name:"Pasta",color:"#e65100",icon:"mdi:pasta"}];
+    const rec=(id,name,x={})=>({id,name,items:[{name:"Salz"}],steps:"Kochen.",heat:[],...x});
+    d.recipes=[...Array.from({length:12},(_,n)=>rec("f"+n,"Auflauf "+n)), rec("rA","Lasagne",{group:"g1",plan:"week",nutrition:{kcal:898}}), rec("rB","Gemüsesuppe"), rec("rC","Pizza")];
+    const base=d.items[0]; const mk=(id,name,rid,x={})=>({...base,id,name,recipe_id:rid,added_at:t,...x});
+    d.items=[...d.items, mk("x1","Hackfleisch","rA"), mk("x2","Karotten","rB"), mk("x3","Käse","rC",{checked:true,checked_at:t})];
+    c._renderAll(); })()`);
+  await m.waitForTimeout(200);
+  const shot = async (n) => { if (process.env.EL_SHOT_DIR) await m.screenshot({ path: path.join(process.env.EL_SHOT_DIR, n) }); };
+  const state = () => m.evaluate(() => { const c = document.querySelector("#c1"), h = c.shadowRoot;
+    return { ids: [...h.querySelectorAll("#recipeList .recipe")].map((x) => x.dataset.id), btn: h.querySelector('.ronly[data-key="list"]')?.textContent, on: h.querySelector('.ronly[data-key="list"]')?.getAttribute("aria-pressed") }; });
+  await m.evaluate(() => { const c = document.querySelector("#c1"); c._view = "recipes"; c._renderAll(); });
+  let s = await state();
+  check("🛒 Rezepte: Knopf zählt nur Rezepte mit offenen Zutaten", s.btn === "Auf der Liste (2)" && s.on === "false", JSON.stringify(s));
+  await m.locator('.ronly[data-key="list"]').click(); await m.waitForTimeout(100);
+  s = await state(); await m.evaluate(() => scrollTo(0, 0)); await shot("filter.png");
+  check("🛒 „Auf der Liste“: nur diese Rezepte, jedes einmal (auch mit Essensplan)", s.on === "true" && s.ids.slice().sort().join() === "rA,rB", JSON.stringify(s));
+  s = await m.evaluate(() => { const c = document.querySelector("#c1"); c._data.items.forEach((i) => { i.checked = true; }); c._renderAll(); const h = c.shadowRoot; return { btn: !!h.querySelector(".ronly"), n: h.querySelectorAll("#recipeList .recipe").length }; });
+  check("🛒 nichts mehr offen: Knopf weg, wieder alle Rezepte", !s.btn && s.n === 15, JSON.stringify(s));
+  // 🛍️ Eingekauft: Abhaken löscht Rezept-Zutaten, das Rezept bleibt erreichbar – bis gekocht oder 14 Tage
+  await m.evaluate(() => { const c = document.querySelector("#c1"), d = c._data, ago = (n) => new Date(Date.now() - n * 864e5).toISOString(); window.__sent = [];
+    c._ws = async (q) => { window.__sent.push(q); const r = d.recipes.find((x) => x.id === q.recipe_id); if (q.bought === false && r) delete r.bought_at; c._renderAll(); return {}; };
+    d.items.find((i) => i.id === "x2").checked = false; const at = { rA: 1, rB: 1, rC: 2, f1: 15 }; // rB hat noch eine offene Zutat, f1 ist zu lange her
+    for (const [id, n] of Object.entries(at)) d.recipes.find((r) => r.id === id).bought_at = ago(n); c._renderAll(); });
+  await m.locator('.ronly[data-key="bought"]').click(); await m.waitForTimeout(100); await shot("eingekauft.png");
+  s = await state();
+  check("🛍️ „Eingekauft“: nur fertig eingekaufte Rezepte der letzten 14 Tage", s.ids.slice().sort().join() === "rA,rC" && s.on === "false", JSON.stringify(s));
+  await m.locator('.rtools[data-id="rC"] [data-act="recipe-cooked"]').click(); await m.waitForTimeout(100);
+  s = await state();
+  check("🛍️ Knopf „Gekocht“ nimmt das Rezept heraus", s.ids.join() === "rA", JSON.stringify(s));
+  await m.evaluate(() => { const c = document.querySelector("#c1"); c._cookMode(c._recipe("rA"), 0, false); }); await m.waitForTimeout(300);
+  await m.evaluate(() => { for (let n = 0; n < 5; n++) [...document.querySelectorAll("[data-elcook] button")].find((x) => /Weiter ›|Fertig – guten/.test(x.textContent))?.click(); }); await m.waitForTimeout(200);
+  s = await m.evaluate(() => { const c = document.querySelector("#c1"); document.querySelectorAll("[data-elov],[data-elconfirm]").forEach((e) => e.remove()); c._renderAll(); return { left: !!c._recipe("rA").bought_at, sent: window.__sent.filter((q) => q.bought === false).map((q) => q.recipe_id), all: c.shadowRoot.querySelectorAll("#recipeList .recipe").length }; });
+  check("🛍️ Koch-Modus fertig: Rezept raus, danach wieder alle Rezepte", !s.left && s.sent.join() === "rC,rA" && s.all === 15, JSON.stringify(s));
+  s = await m.evaluate(() => { const c = document.querySelector("#c1"); c._recipeOnly = "bought"; c._view = "list"; c._renderAll(); return c._recipeOnly; });
+  check("🛒 zurück auf der Liste: Filter ist wieder aus", s === null, String(s));
+  check("🛒 keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
 // 🖼️ 2.76.33-beta.6: Rezeptname unter dem Artikel hat einen Rahmen in der Farbe des Rezept-Streifens rechts
 {
   const ctx = await b.newContext({ viewport: { width: 452, height: 520 }, deviceScaleFactor: 2 });

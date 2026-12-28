@@ -3802,6 +3802,9 @@ class EinkaufslisteManager:
         self._log("check" if checked else "readd", item, who=by)
         if checked and (item.get("recipe_id") or item.get("from_offer")):
             # Rezept-Zutaten und Artikel aus Angeboten verschwinden beim Abhaken ganz von der Liste
+            recipe = self.recipe_by_id(item.get("recipe_id"))
+            if recipe is not None:  # 🛍️ sonst wüsste danach niemand mehr, für welche Rezepte eingekauft wurde
+                recipe["bought_at"] = _now_iso()
             self.items.remove(item)
             self._fire_bought(item, by)
             self._changed()
@@ -5313,6 +5316,8 @@ class EinkaufslisteManager:
             recipe["group"] = self._group(fields["group"])
         if "plan" in fields:
             recipe["plan"] = _plan(fields["plan"])
+        if fields.get("bought") is False:  # 🛍️ gekocht: raus aus „Eingekauft“
+            recipe.pop("bought_at", None)
         if "cook_note" in fields:  # 📝 Notiz fürs nächste Mal (nach dem Kochen), leer = weg
             note = re.sub(r"\s+", " ", str(fields["cook_note"] or "")).strip()[:300]
             if note:

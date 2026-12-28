@@ -608,12 +608,13 @@ async def ws_proposal_reject(hass, connection, msg):
         vol.Optional("plan"): vol.In(["", "wish", "week"]),
         vol.Optional("source"): OPT_STR,
         vol.Optional("cook_note"): OPT_STR,
+        vol.Optional("bought"): False,  # 🛍️ gekocht = nicht mehr „Eingekauft“ (gesetzt wird es nur beim Abhaken)
         vol.Optional("stars"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=5))),  # ⭐ 0 = keine
     }
 )
 @callback
 def ws_recipe_update(hass, connection, msg):
-    fields = _pick(msg, "name", "icon", "items", "steps", "heat", "servings", "servings_unit", "group", "step_map", "plan", "source", "cook_note", "minutes", "step_items", "nutrition", "stars")
+    fields = _pick(msg, "name", "icon", "items", "steps", "heat", "servings", "servings_unit", "group", "step_map", "plan", "source", "cook_note", "bought", "minutes", "step_items", "nutrition", "stars")
     _run(hass, connection, msg, lambda m: m.update_recipe(msg["recipe_id"], **fields))
 
 
