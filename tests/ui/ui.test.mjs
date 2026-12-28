@@ -31,6 +31,19 @@ const press = () => p.evaluate(`(${card}).shadowRoot.querySelector("ha-card").di
 const back = () => p.evaluate(`(() => { const c=${card}; let n=0; while(c._page && n++<6) c._pageBack(); document.querySelectorAll("[data-elov]").forEach(e=>e.remove()); })()`);
 await press();
 
+// 🏷️ Spitznamen müssen bei zwei sichtbaren Vorschlägen Vorrang vor normalen Katalogtreffern haben.
+// Auch ein alter, noch kommagetrennt gespeicherter Alias muss gefunden werden.
+r = await p.evaluate(`(() => {
+  const c=${card};
+  c._data.aliases=[{alias:"Butter, Margarine",name:"Sonnenblumen-Margarine",note:null}];
+  c._data.catalog=[
+    {name:"Butterkäse",note:null,own_note:"",store_id:null,category_id:null},
+    {name:"Butterkekse",note:null,own_note:"",store_id:null,category_id:null}
+  ];
+  return c._suggestList("butter").map(x=>({name:x.name,alias:x.alias||null}));
+})()`);
+check("Spitzname Butter wird trotz weiterer Butter-Treffer angezeigt", r.some(x=>x.name==="Sonnenblumen-Margarine" && x.alias==="Butter, Margarine"), JSON.stringify(r));
+
 // 1) Gar-Zeiten als Seite: ein Kopf, Topf-Symbol, Timer-Knopf mit Stoppuhr
 await p.evaluate(`(() => { const c=${card}; const bt=document.createElement("button"); bt.dataset.act="gar"; c.shadowRoot.querySelector("ha-card").append(bt); bt.click(); })()`);
 await wait(500);
