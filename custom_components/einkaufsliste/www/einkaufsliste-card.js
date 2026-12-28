@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.35-beta.2";
+const EL_VERSION = "2.76.35-beta.3";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -449,8 +449,8 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
-  ["🔎 <b>Spitznamen-Suche:</b> Die Suche beim Eintragen ignoriert jetzt Groß- und Kleinschreibung. „Butter“ findet damit auch „Sonnenblumen-Margarine“, wenn „Butter“ als Spitzname hinterlegt ist.",
-   "🔎 <b>Nickname search:</b> Suggestions while adding items now ignore uppercase and lowercase. “Butter” therefore also finds “Sunflower margarine” when “Butter” is saved as a nickname.", "beta.2"],
+  ["🔎 <b>Spitznamen-Suche:</b> Die Suche beim Eintragen ignoriert jetzt Groß- und Kleinschreibung. Kommagetrennte Spitznamen werden einzeln erkannt. „Butter“ findet „Sonnenblumen-Margarine“ auch bei der Eingabe „Butter, Margarine“.",
+   "🔎 <b>Nickname search:</b> Suggestions while adding items now ignore uppercase and lowercase. Comma-separated nicknames are split into individual search terms. “Butter” finds “Sunflower margarine” even when the field contains “Butter, Margarine”.", "beta.3"],
 ];
 const SET_COLORS = { // 🎨 Icon-Kästchen in den Einstellungen (wie im Handy-Menü)
   stores: "#43a047", categories: "#fb8c00", persons: "#8e24aa", products: "#00897b", recipes: "#e53935",
@@ -6682,7 +6682,7 @@ class EinkaufslisteCard extends HTMLElement {
     }
     // 🏷️ Spitzname getippt („temp“ -> Tempos -> Taschentücher)
     if (q.length >= 2) for (const a of this._data.aliases || []) {
-      if (!String(a.alias || "").toLowerCase().startsWith(q) || seenVariant.has(pkey(a.name, a.note))) continue;
+      if (!String(a.alias || "").split(",").some((part) => part.trim().toLowerCase().startsWith(q)) || seenVariant.has(pkey(a.name, a.note))) continue;
       const last = items.find((i) => !i.recipe_id && pkey(i.name, i.note) === pkey(a.name, a.note));
       seenVariant.add(pkey(a.name, a.note));
       names.add(a.name.toLowerCase());
