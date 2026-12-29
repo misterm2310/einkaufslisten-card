@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.35-beta.6";
+const EL_VERSION = "2.76.35-beta.7";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -449,6 +449,12 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🥇 <b>Bessere Reihenfolge der Vorschläge:</b> Zuerst kommt das Produkt, das genau so heißt, danach Treffer über Spitznamen, dann der Rest. „Butter“ zeigt also erst „Butter“ und dann „Sonnenblumen-Margarine“.",
+   "🥇 <b>Better order of suggestions:</b> the product with exactly that name comes first, then matches via nicknames, then the rest. So “Butter” shows “Butter” first and then “Sunflower margarine”.", "beta.7"],
+  ["✂️ <b>Mehrere Artikel auf einmal:</b> „Milch, Brot und 6 Eier“ tippen, diktieren (auch ohne Komma) oder als Liste einfügen und auf „✂️ Einzeln eintragen“ tippen. Mit dem grünen Haken bleibt es ein Artikel.",
+   "✂️ <b>Several items at once:</b> type “milk, bread and 6 eggs”, dictate it (even without commas) or paste a list, then tap “✂️ Add separately”. With the green tick it stays one item.", "beta.5"],
+  ["👆 <b>Vom Artikel zum Rezept:</b> Tippe unter einem Artikel auf den Rezeptnamen (🍽️), dann öffnet sich die Kochmütze genau bei diesem Rezept. Im Laden-Modus passiert beim Antippen nichts.",
+   "👆 <b>From item to recipe:</b> tap the recipe name (🍽️) below an item and the chef's hat opens right at that recipe. In store mode tapping it does nothing.", "beta.5"],
   ["🔎 <b>Spitznamen-Suche:</b> Die Suche beim Eintragen ignoriert jetzt Groß- und Kleinschreibung. Kommagetrennte Spitznamen werden einzeln erkannt. „Butter“ findet „Sonnenblumen-Margarine“ auch bei der Eingabe „Butter, Margarine“.",
    "🔎 <b>Nickname search:</b> Suggestions while adding items now ignore uppercase and lowercase. Comma-separated nicknames are split into individual search terms. “Butter” finds “Sunflower margarine” even when the field contains “Butter, Margarine”.", "beta.3"],
 ];
@@ -6742,7 +6748,7 @@ class EinkaufslisteCard extends HTMLElement {
       const last = items.find((i) => !i.recipe_id && pkey(i.name, i.note) === pkey(a.name, a.note));
       seenVariant.add(pkey(a.name, a.note));
       names.add(a.name.toLowerCase());
-      cands.push({ sc: -1.5, name: a.name, alias: a.alias, item: last || { name: a.name, note: a.note || null, checked: true } });
+      cands.push({ sc: -0.4, name: a.name, alias: a.alias, item: last || { name: a.name, note: a.note || null, checked: true } });
     }
     // ✏️ Eigene Notiz getippt („9V“ -> Batterien mit dieser Notiz), auch wenn noch nie auf der Liste
     if (q.length >= 2) for (const [key, text] of Object.entries(this._data.own_notes || {})) {
@@ -6827,7 +6833,10 @@ class EinkaufslisteCard extends HTMLElement {
       fuzzy.sort((a, b) => a.sc - b.sc);
       cands.push(...fuzzy.slice(0, 2));
     }
-    for (const c of cands) if (c.name && c.name.toLowerCase() === q && c.sc > -0.5) c.sc = -0.5; // 🍐 genau so getippt („Birne“) steht vor „Birnen“
+    // 🍐 Genau so getippt („Birne“) steht vor „Birnen“. Reihenfolge: genauer Name (-0.5), Spitzname (-0.4),
+    // weitere Varianten mit genau diesem Namen (-0.3), Rest – so verdrängt bei nur 2 Plätzen keiner den anderen.
+    const exact = cands.filter((c) => c.name && c.name.toLowerCase() === q && c.sc > -0.5).sort((a, b) => a.sc - b.sc);
+    exact.forEach((c, n) => { c.sc = n ? -0.3 : -0.5; });
     cands.sort((a, b) => a.sc - b.sc);
     return cands.slice(0, recipe ? 8 : 2); // Einkaufsliste: höchstens 2 Vorschläge – sonst wird's zu viel
   }

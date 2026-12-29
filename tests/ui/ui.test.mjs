@@ -60,6 +60,17 @@ r = await p.evaluate(`(() => {
 })()`);
 check("Spitzname Butter wird trotz weiterer Butter-Treffer angezeigt", r.some(x=>x.name==="Sonnenblumen-Margarine" && x.alias==="Butter, Margarine"), JSON.stringify(r));
 
+// 🥇 Reihenfolge: genauer Name zuerst, dann Spitzname, dann weitere Varianten/Rest (nur 2 Plätze)
+r = await p.evaluate(`(() => {
+  const c=${card}; const old=c._data;
+  const run=(items,al)=>{ c._data={...old,items:items.map((x,i)=>({id:"o"+i,name:x[0],note:x[1]||null,checked:true})),aliases:al.map((n)=>({alias:"butter",name:n,note:null})),catalog:[],history:[],recipes:[],own_notes:{},typos:{}};
+    return c._suggestList("butter").map((x)=>x.name).join("|"); };
+  const res={ cheese:run([["Butterkäse"],["Butter"],["Margarine"]],["Margarine"]), two:run([["Margarine"],["Rama"],["Butter"]],["Margarine","Rama"]),
+    variants:run([["Butter","weich"],["Butter"],["Margarine"]],["Margarine"]), noAlias:run([["Butterkäse"],["Butter"]],[]) };
+  c._data=old; return res; })()`);
+check("Vorschläge: genauer Name vor Spitzname vor Rest", r.cheese === "Butter|Margarine" && r.variants === "Butter|Margarine" && r.noAlias === "Butter|Butterkäse", JSON.stringify(r));
+check("Vorschläge: zwei Spitznamen-Produkte verdrängen „Butter“ nicht", r.two === "Butter|Margarine", JSON.stringify(r));
+
 // 1) Gar-Zeiten als Seite: ein Kopf, Topf-Symbol, Timer-Knopf mit Stoppuhr
 await p.evaluate(`(() => { const c=${card}; const bt=document.createElement("button"); bt.dataset.act="gar"; c.shadowRoot.querySelector("ha-card").append(bt); bt.click(); })()`);
 await wait(500);
