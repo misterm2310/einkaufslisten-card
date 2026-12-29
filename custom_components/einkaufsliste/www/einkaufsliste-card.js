@@ -820,6 +820,7 @@ function elTextOn(hex) {
   const n = parseInt(m[1], 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2] > 0.45 ? "#212121" : "#fff";
 }
+const EL_BOUGHT_DAYS = 14; // 🛍️ so lange steht ein Rezept unter „Eingekauft“, wenn es niemand als gekocht meldet
 const EL_RECIPE_COLORS = ["#e53935", "#1e88e5", "#43a047", "#fb8c00", "#8e24aa", "#00acc1", "#fdd835", "#6d4c41", "#d81b60", "#3949ab", "#7cb342", "#546e7a"]; // 🎨 Rezept-Farben (Streifen rechts)
 const EGAL_CHIP = `<span class="chip" style="--c:#888">🤷 Egal wo</span>`; // Artikel ohne Geschäft: überall kaufen
 
@@ -4977,6 +4978,8 @@ function applyQueued(data, list, hass) {
       case "einkaufsliste/item/toggle":
         if (it) {
           it.checked = typeof m.checked === "boolean" ? m.checked : !it.checked; it.checked_at = now; it.checked_by = me; it._queued = true;
+          const r = it.checked && (data.recipes || []).find((x) => x.id === it.recipe_id);
+          if (r) r.bought_at = now; // 🛍️ „Eingekauft“ auch ohne Netz
           if (it.checked && !it.store_id && m.store_id && !(it.not_in || []).length) it.store_id = m.store_id; // 🤷 „Egal wo“ hier abgehakt (🚫 mit „Nicht bei …“ bleibt es „Egal wo“)
         }
         break;
@@ -5014,7 +5017,7 @@ function applyQueued(data, list, hass) {
         break;
       case "einkaufsliste/recipe/update": {
         const r = (data.recipes || []).find((x) => x.id === m.recipe_id);
-        if (r) { for (const k of ["name", "icon", "items", "steps", "heat", "servings", "servings_unit", "minutes", "step_items", "group", "plan", "source", "stars"]) if (k in m) r[k] = m[k]; r._queued = true; }
+        if (r) { for (const k of ["name", "icon", "items", "steps", "heat", "servings", "servings_unit", "minutes", "step_items", "group", "plan", "source", "stars"]) if (k in m) r[k] = m[k]; if (m.bought === false) delete r.bought_at; r._queued = true; }
         break;
       }
       case "einkaufsliste/recipe/rate": { // ⭐ offline: eigene Sterne gleich anzeigen
@@ -6446,6 +6449,7 @@ class EinkaufslisteCard extends HTMLElement {
     this._renderMascot(open.length);
 
     const isList = this._view === "list";
+    if (isList) this._recipeOnly = null; // 🛒🛍️ Filter in der Kochmütze gilt nur, solange man dort ist
     if (this._view !== "recipe") this._parkForm();
     const pg = !!this._page; // 📄 offene Seite: Liste/Unteransicht nur verstecken (nicht neu bauen), die Seite selbst bleibt unberührt
     this.$("listView").hidden = !isList || pg;
@@ -10398,9 +10402,19 @@ ${(() => {
     if (!(this._data.recipes || []).length) {
       html.push(`<div class="empty"><ha-icon icon="mdi:pot-steam-outline"></ha-icon>Noch keine Rezepte. 🐟<br>Anlegen und bearbeiten kannst du sie über das ⚙️-Zahnrad.</div>`);
     }
-    const found = this._recipeMatches(q);
-    if (q && !found.length) html.push(`<div class="empty"><ha-icon icon="mdi:magnify-close"></ha-icon>Nix gefunden für „${esc(q)}“. 🕵️<br>Weniger Buchstaben probieren?</div>`);
     const onList = (r) => this._data.items.filter((i) => i.recipe_id === r.id && !i.checked).length;
+    // 🛍️ eingekauft = Zutaten abgehakt, keine mehr offen, noch nicht gekocht
+    const bought = (r) => !!r.bought_at && !onList(r) && Date.now() - new Date(r.bought_at) < EL_BOUGHT_DAYS * DAY;
+    // 🛒🛍️ Knöpfe „Auf der Liste (2)“ und „Eingekauft (3)“: nur diese Rezepte zeigen
+    const filters = [
+      ["list", onList, "mdi:cart-outline", "Auf der Liste", "Nur Rezepte zeigen, deren Zutaten auf der Einkaufsliste stehen"],
+      ["bought", bought, "mdi:shopping-outline", "Eingekauft", "Nur Rezepte zeigen, für die schon alles eingekauft ist"],
+    ].map(([key, test, icon, label, tip]) => ({ key, test, icon, label, tip, n: (this._data.recipes || []).filter(test).length })).filter((f) => f.n);
+    const only = filters.find((f) => f.key === this._recipeOnly);
+    if (!only) this._recipeOnly = null; // nichts mehr drin: wieder alle zeigen
+    if (filters.length) html.push(`<div class="btnrow">${filters.map((f) => `<button class="btn ronly${f === only ? " primary" : ""}" type="button" data-act="recipe-only" data-key="${f.key}" aria-pressed="${f === only}" title="${f.tip}"><ha-icon icon="${f.icon}"></ha-icon>${f.label} (${f.n})</button>`).join("")}</div>`);
+    const found = this._recipeMatches(q).filter(({ r }) => !only || only.test(r));
+    if (q && !found.length) html.push(`<div class="empty"><ha-icon icon="mdi:magnify-close"></ha-icon>Nix gefunden für „${esc(q)}“. 🕵️<br>Weniger Buchstaben probieren?</div>`);
     const PL = { week: ["mdi:calendar-check", "Diese Woche", "📅"], wish: ["mdi:thought-bubble-outline", "Wunsch", "💭"], "": ["mdi:calendar-plus", "Planen", ""] };
     const rowHtml = ({ r, via, fuzzy }) => {
       const sub = fuzzy ? "🤓 Meintest du das?"
@@ -10420,6 +10434,7 @@ ${(() => {
           ${onList(r) ? `<button class="btn" data-act="recipe-unapply" title="Von der Liste – alle offenen Zutaten dieses Rezepts (${onList(r)}) von der Liste nehmen"><ha-icon icon="mdi:cart-remove"></ha-icon><span class="lbl">Von Liste (${onList(r)})</span></button>` : ""}
           ${this._recipePhotoToolBtn(r)}
           ${(r.steps || "").trim() ? `<button class="btn" data-act="recipe-cook" title="Kochen"><ha-icon icon="mdi:fire"></ha-icon><span class="lbl">Kochen</span></button>` : ""}
+          ${bought(r) ? `<button class="btn" data-act="recipe-cooked" title="Gekocht – nicht mehr unter „Eingekauft“ zeigen"><ha-icon icon="mdi:check-bold"></ha-icon><span class="lbl">Gekocht</span></button>` : ""}
           ${r.source ? `<button class="btn" data-act="recipe-source" title="Original-Rezept im Browser öffnen"><ha-icon icon="mdi:open-in-new"></ha-icon><span class="lbl">Original öffnen</span></button>` : ""}
           <button class="btn" data-act="recipe-share" title="Drucken &amp; Teilen"><ha-icon icon="mdi:file-send-outline"></ha-icon><span class="lbl">Drucken &amp; Teilen</span></button>
           ${(() => { const mine = this._myStars(r); return `<div class="rstarset" role="group" aria-label="Meine Sterne">${[1, 2, 3, 4, 5].map((n) => `<button class="iconbtn${n <= mine ? " on" : ""}" data-act="recipe-star" data-n="${n}" title="${n} ${n === 1 ? "Stern" : "Sterne"}${n === mine ? " – nochmal tippen = weg" : ""}" aria-label="${n} ${n === 1 ? "Stern" : "Sterne"}"><ha-icon icon="${n <= mine ? "mdi:star" : "mdi:star-outline"}"></ha-icon></button>`).join("")}${mine ? (r.stars_n > 1 ? `<span class="hint">Ø ${esc(this._starsAvg(r))} · ${r.stars_n} <span>Bewertungen</span></span>` : "") : `<span class="hint">Bewerte das letzte Essen</span>`}</div>`; })()}
@@ -10428,7 +10443,7 @@ ${(() => {
     // 📅 Essensplan: oben „Diese Woche“, dann „Wünsche“, dann der Rest (nur wenn überhaupt etwas geplant ist)
     const weekN = (this._data.recipes || []).filter((r) => r.plan === "week").length;
     const wishN = (this._data.recipes || []).filter((r) => r.plan === "wish").length;
-    if (weekN + wishN > 0 && !q && this._viewPrefs().plan !== false) {
+    if (weekN + wishN > 0 && !q && !only && this._viewPrefs().plan !== false) {
       const grp = (key) => found.filter((x) => (x.r.plan || "") === key);
       const sec = (title, list, extra = "") => list.length ? `<h4 class="plansec">${title}</h4>${extra}` + list.map(rowHtml).join("") : "";
       const applyBtn = `<div class="btnrow"><button class="btn" type="button" data-act="recipe-plan-apply"><ha-icon icon="mdi:cart-plus"></ha-icon>Alle Zutaten auf die Liste</button></div>`;
@@ -10440,6 +10455,11 @@ ${(() => {
     }
     box.innerHTML = html.join("");
     this._knRestore();
+  }
+
+  _recipeCooked(id) {
+    if (!this._recipe(id)?.bought_at) return;
+    this._ws({ type: "einkaufsliste/recipe/update", recipe_id: id, bought: false }).catch(() => {});
   }
 
   // ⚙️ Rezepte in den Einstellungen – gleiche Suche
@@ -13406,6 +13426,7 @@ ${(() => {
       if (idx < total - 1) { idx++; show(); return; }
       const rid = r.id, old = r.cook_note || "";
       close();
+      this._recipeCooked(rid); // 🛍️ fertig gekocht: raus aus „Eingekauft“
       if (rid) askText("📝 Notiz fürs nächste Mal?", "z. B. weniger Salz", old).then((t) => { // Nr. 264: steht beim nächsten Mal oben
         if (t && t !== old) this._ws({ type: "einkaufsliste/recipe/update", recipe_id: rid, cook_note: t }).then(() => this._toast("📝 Notiz gespeichert")).catch(() => {});
       });
@@ -15745,6 +15766,15 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
       case "recipe-cook": {
         const r = this._recipe(el.closest(".rtools").dataset.id);
         if (r) this._cookMode(r);
+        break;
+      }
+      case "recipe-only":
+        this._recipeOnly = this._recipeOnly === el.dataset.key ? null : el.dataset.key;
+        this._renderRecipeList();
+        break;
+      case "recipe-cooked": { // 🛍️ ohne Koch-Modus gekocht: raus aus „Eingekauft“
+        const r = this._recipe(el.closest(".rtools").dataset.id);
+        if (r) this._recipeCooked(r.id);
         break;
       }
       case "recipe-view": { // 👁️ ganzes Rezept ansehen = die Druck-Seite (Drucken / als PDF steht oben darin)
