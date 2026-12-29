@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.35-beta.7";
+const EL_VERSION = "2.76.35-beta.8";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -11,6 +11,7 @@ const EL_GUIDE = [
   { id: "add", icon: "✍️", c: "#43a047", t: ["Eintragen", "Adding things"], s: ["Name tippen, Haken, fertig", "Type a name, tick, done"], open: true,
     de: [
       "Oben ins Feld tippen, z. B. <b>Milch</b>, dann den grünen Haken <span class=\"elg-k\">✔</span>. <b>Eine Eingabe ist immer ein Produkt</b> – auch wenn ein Komma im Namen steht („Sandwichscheiben, Weizen“).",
+      "<b>Mehrere auf einmal?</b> „Milch, Brot und 6 Eier“ tippen, diktieren (auch ohne Komma) oder als Liste einfügen und auf <b>✂️ Einzeln eintragen</b> tippen. Mit ✔ bleibt es ein Artikel.",
       "Beim Tippen kommen <b>Vorschläge</b>. Antippen übernimmt alles vom letzten Mal (Menge, Notiz, für wen, Geschäft). Schon nach 1–2 Buchstaben schlägt die Liste auch gängige Produkte vor, die du noch nie gekauft hast (rund 1400, mit passender Kategorie). Dein Eigenes steht immer vorn.",
       "<b>Menge:</b> direkt mitschreiben (<b>3 Milch</b>, <b>500 g Mehl</b>) oder auf 🔢 tippen. Ohne Angabe ist es <b>1x</b>. Die Liste merkt sich die Einheit (<b>2 Backpulver</b> wird zu 2 Pck.). Bei sehr großen Mengen fragt sie kurz nach (Zahlendreher).",
       "<b>Geschäft und Kategorie</b> stehen darunter. Meist stimmen sie schon (wie zuletzt bzw. aus dem Wörterbuch). „➕ Neues Geschäft …“ legt eins an, alles Weitere stellst du in ⚙️ ein.",
@@ -20,6 +21,7 @@ const EL_GUIDE = [
     ],
     en: [
       "Type into the field at the top, e.g. <b>milk</b>, then the green tick <span class=\"elg-k\">✔</span>. <b>One entry is always one product</b> – even with a comma in the name (“sandwich slices, wheat”).",
+      "<b>Several at once?</b> Type “milk, bread and 6 eggs”, dictate it (known products also without commas) or paste a list, then tap <b>✂️ Add separately</b>. With ✔ it stays one item.",
       "While typing you get <b>suggestions</b>. Tapping one takes over everything from last time (quantity, note, for whom, store). After just 1–2 letters the list also suggests common products you never bought (about 1400, with a matching category, German only). Your own come first.",
       "<b>Quantity:</b> write it right away (<b>3 milk</b>, <b>500 g flour</b>) or tap 🔢. Without one it is <b>1x</b>. The list remembers the unit (<b>2 baking powder</b> becomes 2 pcs). With a very large quantity it asks once (typos).",
       "<b>Store and category</b> are below. Usually they are already right (as last time or from the dictionary). “➕ New store …” creates one, everything else you set in ⚙️.",
@@ -164,6 +166,7 @@ const EL_GUIDE = [
     de: [
       "Die <b>Kochmütze</b> öffnet die Rezepte. Das Suchfeld findet auch Zutaten (und über Spitznamen: „Paradeiser“ findet Tomate). Neue Rezepte anlegen und ändern geht nur in ⚙️ → Rezepte.",
       "<b>Auf die Liste:</b> anhaken, was du brauchst („Alle“ / „Keine“ geht schneller). Was schon draufsteht oder „haben wir immer“ ist (🧂), ist nicht angehakt. <b>Von der Liste</b> nimmt die Zutaten wieder runter. Steht „Noch nie gekauft – wo kaufen?“, wähle das Geschäft.",
+      "<b>👆 Vom Artikel zum Rezept:</b> Steht unter einem Artikel ein Rezeptname (🍽️), antippen – die Kochmütze öffnet sich genau bei diesem Rezept. Im Laden-Modus passiert dabei nichts.",
       "<b>👥 Für wie viele?</b> bzw. <b>🍕🍰 Wie viele Bleche?</b> Mit − / ＋ rechnen sich die Mengen mit.",
       "<b>🔥 Kochen</b> = Schritt für Schritt in großer Schrift, mit den <b>Zutaten für genau diesen Schritt</b> (oben „📋 Alle Zutaten“ zeigt alle; eine Zutat antippen = durchgestrichen, schon drin), ⏲️ Gar-Zeiten, Backofen-Angaben und dem Foto zum Schritt. 📷 öffnet die Rezept-Fotos.",
       "<b>📺 Auf dem Fernseher mitlesen:</b> Hat jemand die Karte „Einkaufsliste – Kochmodus-Anzeige“ auf einem Dashboard (z. B. Fire TV in der Küche), steht dort groß, was du gerade kochst – Schritt, Zutaten, Foto und Timer. Blätterst du weiter, blättert der Fernseher mit.",
@@ -175,6 +178,7 @@ const EL_GUIDE = [
     en: [
       "The <b>chef's hat</b> opens the recipes. The search field also finds ingredients (and via nicknames: “Paradeiser” finds tomato). Creating and changing recipes is only in ⚙️ → Recipes.",
       "<b>To the list:</b> tick what you need (“All” / “None” is quicker). What is already on the list or is “always at home” (🧂) is not ticked. <b>From the list</b> takes the ingredients off again. If it says “Never bought – where to buy?”, pick the store.",
+      "<b>👆 From item to recipe:</b> if there is a recipe name (🍽️) below an item, tap it – the chef's hat opens right at that recipe. In store mode nothing happens.",
       "<b>👥 For how many?</b> or <b>🍕🍰 How many trays?</b> With − / ＋ the quantities are recalculated.",
       "<b>🔥 Cook</b> = step by step in large type, with the <b>ingredients for exactly this step</b> (“📋 All ingredients” at the top shows all; tap an ingredient = crossed off, already in), ⏲️ cooking times, oven settings and the photo for the step. 📷 opens the recipe photos.",
       "<b>📺 Follow along on the TV:</b> if someone put the card “Shopping list – cook mode display” on a dashboard (e.g. a Fire TV in the kitchen), it shows in large type what you are cooking – step, ingredients, photo and timers. When you go to the next step, the TV follows.",
@@ -449,6 +453,10 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🏷️ <b>Richtiger Spitzname am Vorschlag:</b> Hat ein Produkt mehrere Spitznamen, steht jetzt genau der dabei, den du gerade tippst. „marg“ zeigt also „margarine“ und nicht mehr „butter“.",
+   "🏷️ <b>Right nickname on the suggestion:</b> if a product has several nicknames, you now see exactly the one you are typing. So “marg” shows “margarine” and no longer “butter”.", "beta.8"],
+  ["✂️ <b>Einzeln eintragen fragt jetzt nach:</b> Ist einer der Artikel schon bei einem anderen Geschäft offen, fragt die Liste wie beim grünen Haken: Abbrechen, Zusätzlich oder Verschieben. Die anderen Artikel stehen dann schon drauf. ✂️ und der Sprung zum Rezept stehen jetzt auch in der Anleitung.",
+   "✂️ <b>Add separately now asks:</b> if one of the items is already open at another store, the list asks just like with the green tick: Cancel, Additionally or Move. The other items are already on the list by then. ✂️ and the jump to the recipe are now in the guide, too.", "beta.8"],
   ["🥇 <b>Bessere Reihenfolge der Vorschläge:</b> Zuerst kommt das Produkt, das genau so heißt, danach Treffer über Spitznamen, dann der Rest. „Butter“ zeigt also erst „Butter“ und dann „Sonnenblumen-Margarine“.",
    "🥇 <b>Better order of suggestions:</b> the product with exactly that name comes first, then matches via nicknames, then the rest. So “Butter” shows “Butter” first and then “Sunflower margarine”.", "beta.7"],
   ["✂️ <b>Mehrere Artikel auf einmal:</b> „Milch, Brot und 6 Eier“ tippen, diktieren (auch ohne Komma) oder als Liste einfügen und auf „✂️ Einzeln eintragen“ tippen. Mit dem grünen Haken bleibt es ein Artikel.",
@@ -6683,18 +6691,20 @@ class EinkaufslisteCard extends HTMLElement {
     if (d.categories.some((c) => c.id === prevCat)) ct.value = prevCat;    this._syncInNotIn(); // 🚫 erst jetzt steht das Geschäft fest
   }
 
+  // 🏷️ Welcher Spitzname dieses Eintrags fängt so an? (alte Einträge können mehrere mit Komma enthalten)
+  _aliasPart(a, query) {
+    return String(a.alias || "").split(",").map((x) => x.trim()).find((x) => x && x.toLowerCase().startsWith(query)) || null;
+  }
+
   // 🏷️ Spitznamen passend zu genau diesem Produkt und seiner Notiz suchen.
-  _aliasMatches(name, note, query, { startsWith = false } = {}) {
+  _aliasMatches(name, note, query) {
     const n = String(name || "").trim().toLowerCase();
     const nt = String(note || "").trim().toLowerCase();
     if (!query || query.length < 2) return false;
     return (this._data?.aliases || []).some((a) =>
       String(a.name || "").trim().toLowerCase() === n
       && String(a.note || "").trim().toLowerCase() === nt
-      && String(a.alias || "").split(",").some((part) => {
-        const alias = part.trim().toLowerCase();
-        return startsWith ? alias.startsWith(query) : alias.includes(query);
-      }));
+      && String(a.alias || "").split(",").some((part) => part.trim().toLowerCase().includes(query)));
   }
 
   // 🔎 Eigene Vorschläge beim Tippen (datalist klappt in der HA-App am Handy nicht)
@@ -6744,11 +6754,12 @@ class EinkaufslisteCard extends HTMLElement {
     }
     // 🏷️ Spitzname getippt („temp“ -> Tempos -> Taschentücher)
     if (q.length >= 2) for (const a of this._data.aliases || []) {
-      if (!this._aliasMatches(a.name, a.note, q, { startsWith: true }) || seenVariant.has(pkey(a.name, a.note))) continue;
+      const nick = this._aliasPart(a, q); // genau der getippte Spitzname, nicht irgendeiner des Produkts
+      if (!nick || seenVariant.has(pkey(a.name, a.note))) continue;
       const last = items.find((i) => !i.recipe_id && pkey(i.name, i.note) === pkey(a.name, a.note));
       seenVariant.add(pkey(a.name, a.note));
       names.add(a.name.toLowerCase());
-      cands.push({ sc: -0.4, name: a.name, alias: a.alias, item: last || { name: a.name, note: a.note || null, checked: true } });
+      cands.push({ sc: -0.4, name: a.name, alias: nick, item: last || { name: a.name, note: a.note || null, checked: true } });
     }
     // ✏️ Eigene Notiz getippt („9V“ -> Batterien mit dieser Notiz), auch wenn noch nie auf der Liste
     if (q.length >= 2) for (const [key, text] of Object.entries(this._data.own_notes || {})) {
@@ -7905,11 +7916,18 @@ ${S(".pw.l3 .pr")}{padding:1.5px 5px;gap:7px}${S(".pw.l3 .pm")}{font-size:10.5px
     </div>`;
   }
 
+  // ✂️ Einzeln eintragen: mehrere Rückfragen kommen nacheinander
+  _nextConflict() { this._conflict = this._conflictQueue?.shift() || null; }
+
   _conflictHtml() {
     const c = this._conflict;
     const other = c && this._data.items.find((i) => i.id === c.other && !i.checked);
     const target = c && this._store(c.store);
-    if (!other || !target) { this._conflict = null; return ""; }
+    if (!other || !target) { // inzwischen erledigt oder Geschäft weg: nichts mehr zu fragen
+      this._nextConflict();
+      if (c?.kind === "multi") Promise.resolve().then(() => this._ws(c.msg)).catch(() => {}); // ✂️ Artikel nicht verlieren
+      return this._conflict ? this._conflictHtml() : "";
+    }
     const from = this._store(other.store_id);
     return `<div class="dupbar conflict">🛒 <b>„${esc(other.name)}“</b> steht schon bei <b>${esc(from?.name || "?")}</b> offen.
       <div class="dbtns">
@@ -15322,6 +15340,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
     // Steht das schon bei einem anderen Geschäft offen? Dann erst fragen: verschieben oder zusätzlich?
     const other = this._openElsewhere({ name: msg.name, note: msg.note, for_whom: msg.for_whom }, msg.store_id);
     if (other) {
+      if (this._conflict?.kind === "multi") (this._conflictQueue = this._conflictQueue || []).unshift(this._conflict); // ✂️ offene Rückfrage kommt danach wieder
       this._conflict = { kind: "add", other: other.id, store: msg.store_id, msg };
       this._renderList();
       return;
@@ -15351,7 +15370,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
     if (this._catManual && this.$("inCat").value) base.category_id = this.$("inCat").value; // sonst rät Home Assistant pro Artikel
     if (this.$("inFor").value.trim()) base.for_whom = this.$("inFor").value.trim();
     if (!base.store_id && this._inNotInTouched && !this.$("inNotIn").hidden) base.not_in = this._inNotInIds();
-    const rest = [];
+    const rest = [], ask = [];
     let added = 0;
     try {
       for (const text of names) {
@@ -15360,9 +15379,12 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         if (sp.qty) msg.quantity = sp.bare ? sp.num : sp.qty;
         const hist = this._data?.history?.find((x) => x.name.toLowerCase() === sp.name.toLowerCase()) || null;
         if (msg.quantity && qtyOdd(msg.name, msg.quantity, hist) && !await elConfirm(`Wirklich ${msg.quantity} „${msg.name}“?${hist?.qty ? `\n\nZuletzt waren es ${hist.qty}.` : ""}`, { title: elT("Mengen-Check 🤔"), yes: elT("Ja, stimmt"), no: elT("Nein, ändern") })) { rest.push(text); continue; }
+        const other = this._openElsewhere(msg, msg.store_id); // 🔁 schon woanders offen? Erst die anderen eintragen, dann fragen (wie beim ✔)
+        if (other) { ask.push({ kind: "multi", other: other.id, store: msg.store_id, msg }); continue; }
         try { await this._ws(msg); added++; } catch (_) { rest.push(text); /* Meldung kam schon */ }
       }
     } finally { this._multiBusy = false; }
+    if (ask.length) { this._conflictQueue = [...(this._conflictQueue || []), ...ask]; if (!this._conflict) this._nextConflict(); }
     if (!rest.length) this._clearForm();
     else { this.$("inName").value = rest.join(", "); this._renderSuggest(); this._updateTools(); this._renderList(); }
     if (added && !rest.length) this._toast(`✅ ${added} Artikel eingetragen`);
@@ -15532,26 +15554,28 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         this._renderList();
         break;
       case "conflict-cancel":
-        this._conflict = null;
+        this._nextConflict();
         this._renderList();
         break;
       case "conflict-extra": {
         const c = this._conflict;
-        this._conflict = null;
+        this._nextConflict();
         if (c?.kind === "add") this._doAdd(c.msg);
+        else if (c?.kind === "multi") this._ws(c.msg).catch(() => {}); // Eingabefeld bleibt, wie es ist
         else if (c?.kind === "readd") this._toggle(c.item);
         this._renderList();
         break;
       }
       case "conflict-move": {
         const c = this._conflict;
-        this._conflict = null;
+        this._nextConflict();
         if (!c) break;
         const target = this._store(c.store);
         this._ws({ type: "einkaufsliste/item/move", item_id: c.other, store_id: c.store })
           .then(() => {
             this._toast(`🔁 Verschoben – jetzt bei ${target?.name || "?"} offen`);
             if (c.kind === "add") return this._doAdd(c.msg);
+            if (c.kind === "multi") return this._ws(c.msg);
             return null;
           })
           .catch(() => {})

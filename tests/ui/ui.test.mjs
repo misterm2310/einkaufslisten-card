@@ -58,7 +58,7 @@ r = await p.evaluate(`(() => {
   ];
   return c._suggestList("butter").map(x=>({name:x.name,alias:x.alias||null}));
 })()`);
-check("Spitzname Butter wird trotz weiterer Butter-Treffer angezeigt", r.some(x=>x.name==="Sonnenblumen-Margarine" && x.alias==="Butter, Margarine"), JSON.stringify(r));
+check("Spitzname Butter wird trotz weiterer Butter-Treffer angezeigt", r.some(x=>x.name==="Sonnenblumen-Margarine" && x.alias==="Butter"), JSON.stringify(r));
 
 // 🥇 Reihenfolge: genauer Name zuerst, dann Spitzname, dann weitere Varianten/Rest (nur 2 Plätze)
 r = await p.evaluate(`(() => {
@@ -70,6 +70,14 @@ r = await p.evaluate(`(() => {
   c._data=old; return res; })()`);
 check("Vorschläge: genauer Name vor Spitzname vor Rest", r.cheese === "Butter|Margarine" && r.variants === "Butter|Margarine" && r.noAlias === "Butter|Butterkäse", JSON.stringify(r));
 check("Vorschläge: zwei Spitznamen-Produkte verdrängen „Butter“ nicht", r.two === "Butter|Margarine", JSON.stringify(r));
+
+// 🏷️ Mehrere Spitznamen: am Vorschlag steht der getippte, nicht irgendeiner
+r = await p.evaluate(`(() => {
+  const c=${card}; const old=c._data;
+  c._data={...old,items:[],catalog:[],history:[],recipes:[],own_notes:{},typos:{},aliases:["butter","margarine"].map((a)=>({alias:a,name:"Sonnenblumenfett",note:null}))};
+  const res=["marg","butt"].map((q)=>c._suggestList(q).filter((x)=>x.name==="Sonnenblumenfett").map((x)=>x.alias).join());
+  c._data=old; return res; })()`);
+check("Vorschläge: zeigt den getippten Spitznamen", r.join("|") === "margarine|butter", JSON.stringify(r));
 
 // 1) Gar-Zeiten als Seite: ein Kopf, Topf-Symbol, Timer-Knopf mit Stoppuhr
 await p.evaluate(`(() => { const c=${card}; const bt=document.createElement("button"); bt.dataset.act="gar"; c.shadowRoot.querySelector("ha-card").append(bt); bt.click(); })()`);
@@ -1527,6 +1535,33 @@ check("keine JavaScript-Fehler", errs.length === 0, errs.join(" | "));
   check("✂️ Namen werden nicht als HTML gelesen", mm.html === 0, String(mm.html));
   if (process.env.EL_SHOT_MULTI) { await m.evaluate(`(() => { const i=document.querySelector('#c1').shadowRoot.getElementById("inName"); i.value="Milch, 6 Eier und rote Zwiebeln"; i.dispatchEvent(new Event("input",{bubbles:true})); })()`); await m.screenshot({ path: process.env.EL_SHOT_MULTI }); }
   check("✂️ keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
+  await ctx.close();
+}
+// ✂️ Schon bei einem anderen Geschäft offen: fragt nacheinander, der Rest steht schon drauf
+{
+  const ctx = await b.newContext({ viewport: { width: 452, height: 700 }, deviceScaleFactor: 2 });
+  const m = await ctx.newPage();
+  const merr = []; m.on("pageerror", (e) => merr.push(String(e)));
+  await m.goto(`http://localhost:${port}/`); await m.waitForFunction(() => window.__ready); await m.waitForTimeout(300);
+  const q = await m.evaluate(`(async () => { const c=document.querySelector('#c1'), h=c.shadowRoot, inp=h.getElementById("inName"); const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+    const [s0,s1]=c._data.stores.map((s)=>s.id), base=c._data.items[0]; let calls=[]; c._ws=async(x)=>{ calls.push(x.type.split("/").pop()+":"+(x.name||x.item_id)+"@"+x.store_id); return {}; };
+    const setup=()=>{ c._data.items=[["m1","Milch"],["b1","Brot"]].map(([id,name])=>({...base,id,name,note:null,for_whom:null,checked:false,recipe_id:null,store_id:s1})); c._conflict=null; c._conflictQueue=[]; c._renderAll(); h.getElementById("inStore").value=s0; calls=[]; inp.value="Milch, Eier, Brot"; inp.dispatchEvent(new Event("input",{bubbles:true})); };
+    const bar=()=>h.querySelector(".conflict b")?.textContent||null; const tap=async(a)=>{ h.querySelector('[data-act="conflict-'+a+'"]').click(); await wait(60); };
+    const out={s0}; setup(); await c._addMulti(); await wait(60); out.first=[calls.join(),bar(),inp.value]; inp.value="Käse";
+    await tap("extra"); out.second=[calls.join(),bar(),inp.value]; await tap("move"); out.third=[calls.join(),bar(),inp.value];
+    setup(); await c._addMulti(); await wait(60); await tap("cancel"); await tap("cancel"); out.cancel=[calls.join(),bar()];
+    setup(); await c._addMulti(); await wait(60); c._data.items[0].checked=true; c._renderList(); await wait(60); out.gone=[calls.join(),bar()];
+    setup(); h.getElementById("inStore").value=""; await c._addMulti(); await wait(60); out.any=[calls.length,bar()];
+    setup(); await c._addMulti(); await wait(60); return out; })()`);
+  if (process.env.EL_SHOT_DIR) await m.screenshot({ path: path.join(process.env.EL_SHOT_DIR, "schere-nachfrage.png") });
+  const S = q.s0;
+  check("✂️ woanders offen: Rest eingetragen, fragt nach dem ersten", q.first.join("|") === `add:Eier@${S}|„Milch“|`, JSON.stringify(q.first));
+  check("✂️ Zusätzlich: trägt ein, fragt nach dem nächsten, Feld bleibt", q.second.join("|") === `add:Eier@${S},add:Milch@${S}|„Brot“|Käse`, JSON.stringify(q.second));
+  check("✂️ Verschieben: verschiebt und fertig", q.third[0].endsWith(`,move:b1@${S},add:Brot@${S}`) && q.third[1] === null && q.third[2] === "Käse", JSON.stringify(q.third));
+  check("✂️ Abbrechen: nur der freie Artikel kommt drauf", q.cancel[0] === `add:Eier@${S}` && q.cancel[1] === null, JSON.stringify(q.cancel));
+  check("✂️ inzwischen abgehakt: Artikel geht nicht verloren", q.gone[0] === `add:Eier@${S},add:Milch@${S}` && q.gone[1] === "„Brot“", JSON.stringify(q.gone));
+  check("✂️ ohne Geschäft keine Nachfrage", q.any[0] === 3 && q.any[1] === null, JSON.stringify(q.any));
+  check("✂️ Nachfrage: keine JavaScript-Fehler", merr.length === 0, merr.join(" | "));
   await ctx.close();
 }
 // 👆 Rezeptname am Artikel springt zum Rezept
