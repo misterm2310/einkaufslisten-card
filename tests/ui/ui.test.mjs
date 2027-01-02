@@ -381,6 +381,31 @@ check("Produkt: nach Abbrechen und neu öffnen steht wieder der gespeicherte Sta
 check("Neues Produkt: Suchtext steht schon als Name drin", r.pre === "Hafermilch", JSON.stringify(r));
 check("Neues Produkt: Name im Suchfeld, Produkt offen zum Ausfüllen", r.after.search === "Hafermilch" && r.after.edit === "hafermilch" && JSON.stringify(r.after.rows) === JSON.stringify(["Hafermilch"]) && r.after.eraser, JSON.stringify(r));
 
+// 15b) 🗄️ Daten neu laden ohne Foto, Spitzname = Produktname, Barcode-Notiz sichtbar
+r = await p.evaluate(`(async () => { const c=${card}; const wait=(ms)=>new Promise(r=>setTimeout(r,ms)); const oldWs=c._ws, oldT=c._toast, oldData=c._data;
+  const mk=(o)=>({key:"pflaster", name:"Pflaster", note:null, own_note:"", aliases:[], barcodes:["4101230034806"], photos:0, store_id:null, category_id:null, ...o});
+  let prods=[mk()], calls=[], toasts=[], photo=false; c._toast=(t)=>toasts.push(t);
+  c._data={...oldData, aliases:[{alias:"heftpflaster",name:"Pflaster",note:null}]};
+  c._ws=async(m)=>{ if(m.type==="einkaufsliste/products") return prods.map(x=>({...x})); calls.push(m); if(m.type.endsWith("/refresh")&&!photo) throw new Error("kein Foto"); return {}; };
+  const db={found:true,name:"Wundpflaster Classic",note:"Mivolis",source:"Test"}, out={};
+  const run=async(own,pick)=>{ calls=[]; toasts=[]; c._dbWindow("pflaster",own,"4101230034806",db,null,false); const ov=c.shadowRoot.querySelector("[data-elpage]")||document.querySelector("[data-elov]");
+    for (const id of ["dbName","dbNote","dbPhoto"]) { const x=ov.querySelector("#"+id); if (x) x.checked=pick.includes(id); }
+    [...ov.querySelectorAll("button")].find(x=>x.textContent.includes("Auswahl")).click(); await wait(60); return { up:calls.find(m=>m.type.endsWith("/update")), ok:toasts.some(t=>t.includes("Übernommen")) }; };
+  const own={name:"Pflaster",note:null,own_note:null};
+  out.noPhoto=await run(own,["dbName","dbNote","dbPhoto"]); out.onlyPhoto=await run(own,["dbPhoto"]); photo=true; out.photo=await run(own,["dbPhoto"]);
+  out.noteOnly=await run(own,["dbNote"]); out.comma=await run({...own,name:"Pflaster, groß"},["dbName"]);
+  const host=document.createElement("div"); host.id="__prodhost"; host.innerHTML='<input id="prodSearch"><div id="prodList"></div>'; c.shadowRoot.querySelector("ha-card").append(host);
+  c._prodFilter=""; c._prodSel=""; c._prodTab="all"; const $=(id)=>c.shadowRoot.getElementById(id);
+  const save=async(al)=>{ await c._loadProducts(); c._prodEdit=prods[0].key; c._renderProducts(); $("peAliases").value=al; toasts=[]; c.shadowRoot.querySelector('[data-act="prod-save"]').click(); await wait(60); return toasts.join(); };
+  out.same=await save("pflaster, Wundschutz"); out.normal=await save("Wundschutz");
+  prods=[mk({key:"wundpflaster|mivolis",name:"Wundpflaster",note:"Mivolis"})]; await c._loadProducts(); c._prodEdit=prods[0].key; c._renderProducts(); out.note=c.shadowRoot.querySelector(".prodedit .pnote")?.textContent; out.hidden=$("peNote").value;
+  c._prodEdit=null; host.remove(); document.querySelectorAll("[data-elov]").forEach(e=>e.remove()); c._ws=oldWs; c._toast=oldT; c._data=oldData; return out; })()`);
+check("Daten neu laden ohne Foto: Name und Notiz kommen trotzdem, alter Name wird Spitzname", r.noPhoto.ok && r.noPhoto.up?.name === "Wundpflaster Classic" && r.noPhoto.up.note === "Mivolis" && r.noPhoto.up.aliases?.join() === "Heftpflaster,Pflaster", JSON.stringify(r.noPhoto));
+check("Daten neu laden: nur Foto und keins da = kein „Übernommen“", !r.onlyPhoto.ok && !r.onlyPhoto.up && r.photo.ok, JSON.stringify([r.onlyPhoto, r.photo]));
+check("Daten neu laden: Spitzname nur beim Umbenennen, nie mit Komma im Namen", r.noteOnly.up && !r.noteOnly.up.aliases && r.comma.up?.name && !r.comma.up.aliases, JSON.stringify([r.noteOnly, r.comma]));
+check("Spitzname = Produktname: Hinweis statt Schweigen", r.same.includes("heißt das Produkt schon selbst") && r.normal.includes("Produkt gespeichert"), JSON.stringify([r.same, r.normal]));
+check("Katalog: Barcode-Notiz beim Bearbeiten sichtbar", /Mivolis/.test(r.note || "") && r.hidden === "Mivolis", JSON.stringify([r.note, r.hidden]));
+
 // 16) 🟠 Punkt an der Kochmütze: Zahl der wartenden Vorschläge, nur mit Zahnrad; nur Anzeige, Tippen öffnet die Kochmütze
 r = await p.evaluate(`(async () => { const c=${card}; const cfg=c._config; c._view="list"; c._page=null;
   c._data.proposals=[{id:"p1",name:"Pizza",status:"open",by:"Joy"},{id:"p2",name:"Suppe",status:"open"},{id:"p3",name:"Alt",status:"rejected",rejected_at:new Date().toISOString()}];

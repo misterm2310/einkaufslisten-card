@@ -3315,6 +3315,17 @@ async def test_add_product_barcode(hass: HomeAssistant, setup) -> None:
         m.add_product_barcode("gibtsnicht", "4006381333900")
 
 
+async def test_alias_old_name_after_rename(hass: HomeAssistant, setup) -> None:
+    """🏷️ „Daten neu laden“: aus „Pflaster“ wird „Wundpflaster Classic“, der alte Name bleibt als Spitzname."""
+    m = mgr(hass)
+    m.add_item("Pflaster")
+    m.set_aliases("pflaster", ["Pflaster"])  # heißt schon so – kein Spitzname nötig
+    assert m.aliases == {}
+    prod = m.update_product("pflaster", name="Wundpflaster Classic", note="Mivolis")
+    m.set_aliases(prod["key"], ["Pflaster"])
+    assert next(p for p in m.products() if p["key"] == prod["key"])["aliases"] == ["pflaster"]
+
+
 async def test_alias_for_several_products(hass: HomeAssistant, setup) -> None:
     """🏷️ Ein Spitzname darf zu mehreren Produkten gehören."""
     m = mgr(hass)

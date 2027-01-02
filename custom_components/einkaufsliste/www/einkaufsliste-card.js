@@ -2,7 +2,7 @@
  * Einkaufsliste Card – die Familien-Einkaufsliste für Home Assistant
  * Wird automatisch von der Integration "einkaufsliste" geladen.
  */
-const EL_VERSION = "2.76.35-beta.8";
+const EL_VERSION = "2.76.35-beta.9";
 // 🆕 Was ist neu (deutsch, englisch) – NUR echte neue Funktionen; bei reinen Fehlerbehebungen bleibt es unverändert (EL_NEWS_VERSION nicht anfassen)
 const EL_NEWS_VERSION = "2.76.33"; // Version der letzten ECHTEN Neuerung – kleine Fehlerbehebungen kommen nicht hierher (stehen in den GitHub-Release-Hinweisen)
 // 📖 Die Anleitung (neu): nur, was jeder beim Benutzen braucht. Einstellungen (⚙️) stehen in EL_HELP weiter unten.
@@ -453,6 +453,12 @@ function elVerCmp(a, b) {
 const elBetaNo = (n) => Number(String(n?.[2] || "").replace(/\D+/g, "")) || 0;
 const elBetaNewsSorted = () => EL_BETA_NEWS.map((n, i) => [n, i]).sort((a, b) => elBetaNo(b[0]) - elBetaNo(a[0]) || a[1] - b[1]).map((x) => x[0]);
 const EL_BETA_NEWS = [
+  ["🗄️ <b>„Daten neu laden“ klappt auch ohne Foto:</b> Hat die Datenbank kein Foto, werden Name und Notiz jetzt trotzdem übernommen. Dein alter Name bleibt dabei als Spitzname erhalten: Aus „Pflaster“ wird z. B. „Wundpflaster Classic“, und „Pflaster“ findet es weiterhin.",
+   "🗄️ <b>“Reload data” now works without a photo:</b> if the database has no photo, name and note are still applied. Your old name is kept as a nickname: “Plaster” becomes e.g. “Wound plaster Classic”, and “Plaster” still finds it.", "beta.9"],
+  ["🏷️ <b>Ehrlicher Hinweis beim Spitznamen:</b> Ist der Spitzname genau der Produktname, sagt dir die Karte jetzt, dass er nicht nötig ist. Vorher verschwand er ohne ein Wort.",
+   "🏷️ <b>Honest hint for nicknames:</b> if the nickname is exactly the product name, the card now tells you that it isn't needed. Before, it vanished without a word.", "beta.9"],
+  ["📝 <b>Notiz im Produkt sichtbar:</b> Die Notiz aus dem Barcode (z. B. die Marke) steht im Katalog jetzt auch beim Bearbeiten unter dem Namen, nur zum Ansehen.",
+   "📝 <b>Note visible in the product:</b> the note from the barcode (e.g. the brand) now also shows below the name when editing in the catalogue, for viewing only.", "beta.9"],
   ["🏷️ <b>Richtiger Spitzname am Vorschlag:</b> Hat ein Produkt mehrere Spitznamen, steht jetzt genau der dabei, den du gerade tippst. „marg“ zeigt also „margarine“ und nicht mehr „butter“.",
    "🏷️ <b>Right nickname on the suggestion:</b> if a product has several nicknames, you now see exactly the one you are typing. So “marg” shows “margarine” and no longer “butter”.", "beta.8"],
   ["✂️ <b>Einzeln eintragen fragt jetzt nach:</b> Ist einer der Artikel schon bei einem anderen Geschäft offen, fragt die Liste wie beim grünen Haken: Abbrechen, Zusätzlich oder Verschieben. Die anderen Artikel stehen dann schon drauf. ✂️ und der Sprung zum Rezept stehen jetzt auch in der Anleitung.",
@@ -10193,7 +10199,7 @@ ${(() => {
       if (this._prodEdit === p.key) {
         return rowHtml + `<div class="prodedit" data-key="${esc(p.key)}">
           <input class="full" id="peName" value="${esc(p.name)}" placeholder="Name, z. B. Milch">
-          ${p.note ? (p.barcodes.length ? `<input type="hidden" id="peNote" value="${esc(p.note)}">` : `<input class="full" id="peNote" value="${esc(p.note)}" placeholder="✏️ Eigene Notiz, z. B. große Packung">`) : `<input type="hidden" id="peNote" value="">`}
+          ${p.note ? (p.barcodes.length ? `<input type="hidden" id="peNote" value="${esc(p.note)}"><div class="hint full pnote"><span>📝 Notiz:</span> <b translate="no">${esc(p.note)}</b> <span>(aus dem Barcode, nur zum Ansehen)</span></div>` : `<input class="full" id="peNote" value="${esc(p.note)}" placeholder="✏️ Eigene Notiz, z. B. große Packung">`) : `<input type="hidden" id="peNote" value="">`}
           ${p.note && !p.barcodes.length ? `<input type="hidden" id="peOwn" value="${esc(p.own_note || "")}">` : `<input class="full" id="peOwn" value="${esc(p.own_note || "")}" maxlength="120" placeholder="✏️ Eigene Notiz, z. B. große Packung" title="Nur für dich: Die Datenbank überschreibt sie nie">${this._tplChipsHtml(p.own_note || "")}`}
           <input class="full" id="peAliases" value="${esc(this._capAliases(p.aliases).join(", "))}" data-orig="${esc(this._capAliases(p.aliases).join(", "))}" placeholder="🏷️ Spitznamen, z. B. Tempos, Tempo (mit Komma)" title="Wer so etwas eintippt, bekommt dieses Produkt vorgeschlagen">
           <select id="peStore">${this._selectOptions(this._data.stores, p.store_id, "🛒 Kein Standard-Geschäft")}</select>
@@ -11870,6 +11876,12 @@ ${(() => {
 
   _capAliases(list) {
     return (list || []).map((a) => this._capAlias(a)).filter(Boolean);
+  }
+
+  // 🏷️ Spitzname = Produktname? Den speichert die Liste nicht (das Produkt heißt ja schon so) – dann sagen wir es auch
+  _aliasSameHint(list, name) {
+    const low = (x) => String(x || "").trim().replace(/\s+/g, " ").toLowerCase();
+    return (list || []).some((a) => low(a) === low(name)) ? `🏷️ Gespeichert – „${String(name).trim()}“ heißt das Produkt schon selbst, dafür braucht es keinen Spitznamen` : "";
   }
 
   // 🔎 Katalog-Suche: Name, Notizen, Spitznamen, Barcode-Nummer, Kategorie, Geschäft, gelernte Tippfehler
@@ -14460,19 +14472,27 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
     return low(own.name) !== low(db.name) || low(own.note) !== low(db.note);
   }
 
-  async _applyDbData(key, db, sel = { name: true, note: true }) {
+  async _applyDbData(key, db, sel = { name: true, note: true }, own = null) {
     try {
+      let photoOk = false;
       if (sel.photo) { // Foto zuerst (unter dem alten Schlüssel) – beim Umbenennen zieht es mit um
         this._toast("🔄 Foto wird geholt …");
-        await this._ws({ type: "einkaufsliste/product/refresh", key, replace: true }); // Datenbank-Foto ersetzen, eigene bleiben, nichts doppelt
+        // Datenbank-Foto ersetzen, eigene bleiben, nichts doppelt. Kein Foto da? Name und Notiz kommen trotzdem (Meldung kam schon)
+        photoOk = await this._ws({ type: "einkaufsliste/product/refresh", key, replace: true }).then(() => true, () => false);
       }
       if (sel.name || sel.note) {
         const msg = { type: "einkaufsliste/product/update", key };
         if (sel.name) msg.name = db.name;
         if (sel.note) msg.note = db.note || "";
+        // 🏷️ Der alte Name bleibt als Spitzname („Pflaster“ findet „Wundpflaster Classic“) – außer er ist zu lang oder hat ein Komma (trennt Spitznamen)
+        const old = String(own?.name || "").trim();
+        if (sel.name && old && old.length <= 40 && !/[,;]/.test(old) && old.toLowerCase() !== String(db.name).trim().toLowerCase()) {
+          const have = this._itemAliases(own);
+          if (!have.some((a) => a.toLowerCase() === old.toLowerCase())) msg.aliases = [...have, old];
+        }
         await this._ws(msg);
       }
-      if (sel.photo || sel.name || sel.note) {
+      if (photoOk || sel.name || sel.note) {
         this._toast("✅ Übernommen – deine ✏️ Eigene Notiz bleibt, wie sie ist");
         this._prodEdit = null;
         this._loadProducts?.();
@@ -14559,7 +14579,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         go.onclick = () => {
           const sel = { name: !!card.querySelector("#dbName")?.checked, note: !!card.querySelector("#dbNote")?.checked, photo: !!card.querySelector("#dbPhoto")?.checked };
           ov.remove();
-          this._applyDbData(key, db, sel);
+          this._applyDbData(key, db, sel, own);
         };
         card.appendChild(go);
       }
@@ -16636,7 +16656,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         const fav = this.$("peFav"), p0 = (this._products || []).find((x) => x.key === key);
         const favFirst = fav && p0 && fav.checked !== (fav.dataset.orig === "1") // ⭐ zuerst (mit dem alten Namen) – eine Umbenennung nimmt den Favoriten mit
           ? this._ws({ type: "einkaufsliste/favorite/set", name: p0.name, note: p0.note || null, value: fav.checked }) : Promise.resolve();
-        favFirst.then(() => this._ws(msg)).then(() => { this._toast("📦 Produkt gespeichert"); this._prodEdit = null; this._loadProducts(); }).catch(() => {});
+        favFirst.then(() => this._ws(msg)).then(() => { this._toast(this._aliasSameHint(msg.aliases, msg.name) || "📦 Produkt gespeichert"); this._prodEdit = null; this._loadProducts(); }).catch(() => {});
         break;
       }
       case "prod-merge":
@@ -17669,6 +17689,8 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         category_id: this.$("edCat").value || null,
         ...(this._notInValue() ? { not_in: this._notInValue() } : {}),
       });
+      const same = this._aliasSameHint(aliases, nName);
+      if (same) this._toast(same);
       this._editing = null;
       this._renderAll();
     } catch (_) { /* bleibt im Bearbeiten-Modus */ }
